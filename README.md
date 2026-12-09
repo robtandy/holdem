@@ -1,8 +1,11 @@
 # Hold'em Trainer
 
+Live at **https://please-hold.fly.dev/**  
+Source at **https://github.com/robtandy/holdem**
+
 A mobile-first, full-screen Texas Hold'em tournament trainer with:
 
-- **3 equity-based bot opponents** with different personalities
+- **5 equity-based bot opponents** with randomized archetypes
 - **Tournament rules**: rising blinds, rebuys, one winner
 - **Coach mode**: your estimated equity, pot odds, and a plain-English recommendation
 - **Sound effects**: tiny synthesized tap, deal, and chip-bet sounds with a menu toggle
@@ -14,10 +17,16 @@ It is a practice tool, not a gambling app.
 
 ## Play on your phone
 
-Start the local server:
+Open the live site:
+
+```
+https://please-hold.fly.dev/
+```
+
+Or run it locally:
 
 ```bash
-cd ~/github/holdem-trainer
+cd ~/github/holdem
 python3 -m http.server 8123 --bind 0.0.0.0
 ```
 
@@ -112,6 +121,23 @@ If you later want stronger, research-grade opponents, the established open-sourc
 
 For a beginner trainer, the equity bots are the right trade-off: fast, understandable, and good enough to punish loose play.
 
+## Deploy
+
+The Fly app is `please-hold` and the public URL is:
+
+```
+https://please-hold.fly.dev/
+```
+
+It is a single 256 MB nginx container with `min_machines_running = 0` and `auto_stop_machines = "stop"`, so it scales to zero when idle. The static files are baked into the image — no volume, database, or object storage required.
+
+```bash
+flyctl deploy --remote-only --ha=false
+flyctl scale count 1 -a please-hold
+```
+
+> Fly app URLs use the `*.fly.dev` domain. `please-hold.fly.io` is not available as a customer subdomain; `please-hold.fly.dev` is the equivalent.
+
 ## Tests
 
 ```bash
@@ -123,7 +149,7 @@ The test suite checks hand evaluation, wheel straights, kickers, equity sanity, 
 ## Project layout
 
 ```
-holdem-trainer/
+holdem/
   index.html          mobile UI
   styles.css          pixel styling + responsive layout
   poker.js            52-card deck, 7-card evaluator, Monte Carlo equity
@@ -138,6 +164,9 @@ holdem-trainer/
   dist/               generated standalone HTML
   fonts/              bundled OFL pixel fonts
   test/               engine tests
+  Dockerfile          nginx static image
+  nginx.conf          static-site nginx config
+  fly.toml            Fly app config
 ```
 
 ## Fonts

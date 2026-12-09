@@ -1,4 +1,4 @@
-app = "robtandy-holdem"
+app = "please-hold"
 primary_region = "sjc"
 
 [build]
