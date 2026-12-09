@@ -21,7 +21,9 @@
     lastCoachKey: '',
     coachCache: null,
     raiseLegal: null,
-    raiseValue: 0
+    raiseValue: 0,
+    presetAccum: 0,
+    raisePresets: [0.5, 1]
   };
 
   let fsPending = false;
@@ -657,6 +659,35 @@
     render();
   }
 
+  function clampPreset(value) {
+    const n = Math.round((Number(value) || 0) * 100) / 100;
+    return Math.max(0.1, Math.min(5, n));
+  }
+
+  function fractionLabel(value) {
+    const n = clampPreset(value);
+    if (n === 1) return 'POT';
+    const glyphs = { 0.25: '¼', 0.5: '½', 0.75: '¾', 1.5: '1½', 2: '2×' };
+    if (glyphs[n]) return glyphs[n] + ' POT';
+    return String(n) + '× POT';
+  }
+
+  function updatePresetLabels() {
+    const a = $('#preset1Btn');
+    const b = $('#preset2Btn');
+    if (a) a.textContent = fractionLabel(state.raisePresets[0]);
+    if (b) b.textContent = fractionLabel(state.raisePresets[1]);
+  }
+
+  function setPreset(index, raw) {
+    const value = clampPreset(raw);
+    state.raisePresets[index] = value;
+    const input = $(index === 0 ? '#preset1Input' : '#preset2Input');
+    if (input) input.value = String(value);
+    try { localStorage.setItem('holdemPreset' + (index + 1), String(value)); } catch (err) { void err; }
+    updatePresetLabels();
+  }
+
   function openRaiseSheet() {
     const game = state.game;
     if (!game || !state.started || !game.isHumanTurn()) return;
@@ -665,6 +696,8 @@
     if (!legal || !legal.canRaise) return;
 
     state.raiseLegal = legal;
+    state.presetAccum = 0;
+    updatePresetLabels();
     const min = legal.minRaiseTo;
     const max = legal.maxRaiseTo;
     let target;
@@ -851,7 +884,12 @@
     });
 
     $('#raiseSlider').addEventListener('input', function (e) {
-      setRaiseValue(e.target.value);
+      const value = Number(e.target.value);
+      if (state.game) {
+        const pot = Math.max(1, state.game.pot);
+        state.presetAccum = (value - state.game.currentBet) / pot;
+      }
+      setRaiseValue(value);
     });
     $('#confirmRaise').addEventListener('click', function () {
       humanAction('raise', state.raiseValue);
@@ -863,15 +901,21 @@
         const legal = state.raiseLegal;
         if (!game || !legal) return;
         const preset = btn.getAttribute('data-preset');
-        const pot = game.pot;
-        let value;
+        const base = game.currentBet;
+        const pot = Math.max(1, game.pot);
 
-        if (preset === 'min') value = legal.minRaiseTo;
-        else if (preset === 'allin') value = legal.maxRaiseTo;
-        else if (preset === 'half') value = game.currentBet === 0 ? pot * 0.5 : game.currentBet + pot * 0.5;
-        else value = game.currentBet === 0 ? pot : game.currentBet + pot;
-
-        setRaiseValue(value);
+        if (preset === 'min') {
+          state.presetAccum = (legal.minRaiseTo - base) / pot;
+          setRaiseValue(legal.minRaiseTo);
+        } else if (preset === 'allin') {
+          state.presetAccum = (legal.maxRaiseTo - base) / pot;
+          setRaiseValue(legal.maxRaiseTo);
+        } else {
+          const index = preset === 'a' ? 0 : 1;
+          const maxAccum = (legal.maxRaiseTo - base) / pot;
+          state.presetAccum = Math.min(maxAccum, state.presetAccum + state.raisePresets[index]);
+          setRaiseValue(base + pot * state.presetAccum);
+        }
       });
     });
 
@@ -915,6 +959,9 @@
       try { localStorage.setItem('holdemSound', state.soundEnabled ? '1' : '0'); } catch (err) { void err; }
       if (state.soundEnabled) Sound.tap();
     });
+
+    $('#preset1Input').addEventListener('change', function (e) { setPreset(0, e.target.value); });
+    $('#preset2Input').addEventListener('change', function (e) { setPreset(1, e.target.value); });
 
     $('#coachToggle').addEventListener('change', function (e) {
       state.coachEnabled = e.target.checked;
@@ -969,7 +1016,14 @@
         state.soundEnabled = false;
         $('#soundToggle').checked = false;
       }
+      const preset1 = localStorage.getItem('holdemPreset1');
+      const preset2 = localStorage.getItem('holdemPreset2');
+      if (preset1 !== null) state.raisePresets[0] = clampPreset(preset1);
+      if (preset2 !== null) state.raisePresets[1] = clampPreset(preset2);
     } catch (err) { void err; }
+    $('#preset1Input').value = String(state.raisePresets[0]);
+    $('#preset2Input').value = String(state.raisePresets[1]);
+    updatePresetLabels();
     Sound.setEnabled(state.soundEnabled);
     if (isStandalone()) {
       $('#startBtn').textContent = 'PLAY';

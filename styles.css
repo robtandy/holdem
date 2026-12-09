@@ -929,6 +929,34 @@ button {
   accent-color: var(--green);
 }
 
+.menu-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 48px;
+  margin: 6px 0;
+  padding: 0 10px;
+  border: 2px solid var(--line);
+  background: var(--panel-3);
+  box-shadow: 3px 3px 0 #000;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.menu-field input {
+  width: 88px;
+  min-height: 34px;
+  padding: 2px 6px;
+  border: 2px solid #000;
+  background: var(--panel-2);
+  color: var(--text);
+  font-family: var(--font-read);
+  font-size: 20px;
+  text-align: right;
+}
+
 /* ── Raise sheet ─────────────────────────────────────────── */
 
 .raise-amount {
@@ -970,8 +998,8 @@ input[type="range"] {
 }
 
 .preset-row .pixel-btn {
-  min-height: 42px;
-  font-size: 18px;
+  min-height: 46px;
+  font-size: 20px;
   padding: 0 3px;
 }
 

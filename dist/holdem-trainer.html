@@ -940,6 +940,34 @@ button {
   accent-color: var(--green);
 }
 
+.menu-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 48px;
+  margin: 6px 0;
+  padding: 0 10px;
+  border: 2px solid var(--line);
+  background: var(--panel-3);
+  box-shadow: 3px 3px 0 #000;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.menu-field input {
+  width: 88px;
+  min-height: 34px;
+  padding: 2px 6px;
+  border: 2px solid #000;
+  background: var(--panel-2);
+  color: var(--text);
+  font-family: var(--font-read);
+  font-size: 20px;
+  text-align: right;
+}
+
 /* ── Raise sheet ─────────────────────────────────────────── */
 
 .raise-amount {
@@ -981,8 +1009,8 @@ input[type="range"] {
 }
 
 .preset-row .pixel-btn {
-  min-height: 42px;
-  font-size: 18px;
+  min-height: 46px;
+  font-size: 20px;
   padding: 0 3px;
 }
 
@@ -1345,7 +1373,7 @@ input[type="range"] {
     <div class="sheet center-sheet pixel-panel start-sheet" role="dialog" aria-label="Start game">
       <div class="start-kicker">TEXAS HOLD'EM</div>
       <h2>HOLD'EM TRAINER</h2>
-      <p>3 bots · 1,500 chips · coach on</p>
+      <p>5 bots · 1,500 chips · coach on</p>
       <button class="pixel-btn btn-call btn-wide" id="startBtn" type="button">PLAY FULL SCREEN</button>
       <button class="pixel-btn btn-wide" id="startBrowserBtn" type="button">PLAY IN BROWSER</button>
       <p class="small-note start-note">On iPhone, use Share → Add to Home Screen for a true full-screen app.</p>
@@ -1363,8 +1391,8 @@ input[type="range"] {
       <input type="range" id="raiseSlider" min="0" max="100" step="1" value="0" aria-label="Raise amount">
       <div class="preset-row">
         <button class="pixel-btn" type="button" data-preset="min">MIN</button>
-        <button class="pixel-btn" type="button" data-preset="half">½ POT</button>
-        <button class="pixel-btn" type="button" data-preset="pot">POT</button>
+        <button class="pixel-btn" id="preset1Btn" type="button" data-preset="a">½ POT</button>
+        <button class="pixel-btn" id="preset2Btn" type="button" data-preset="b">POT</button>
         <button class="pixel-btn" type="button" data-preset="allin">ALL IN</button>
       </div>
       <button class="pixel-btn btn-raise btn-wide" id="confirmRaise">RAISE</button>
@@ -1392,6 +1420,15 @@ input[type="range"] {
         <span>SOUND</span>
         <input type="checkbox" id="soundToggle" checked>
       </label>
+      <label class="menu-field">
+        <span>PRESET 1 (× POT)</span>
+        <input id="preset1Input" type="number" inputmode="decimal" min="0.1" max="5" step="0.05" value="0.5">
+      </label>
+      <label class="menu-field">
+        <span>PRESET 2 (× POT)</span>
+        <input id="preset2Input" type="number" inputmode="decimal" min="0.1" max="5" step="0.05" value="1">
+      </label>
+      <p class="menu-hint">Raise presets are pot fractions. Tap one again to add another.</p>
       <p class="menu-hint">Coach off gives the space to the table log.</p>
       <button class="menu-item" id="personasBtn" type="button">REVEAL PLAYER PERSONAS</button>
       <button class="menu-item" type="button" data-close="menuOverlay">RESUME</button>
@@ -1439,7 +1476,7 @@ input[type="range"] {
         </ul>
 
         <h3>YOUR OPPONENTS</h3>
-        <p>Tina plays tight — fewer hands, stronger ones. Larry plays loose — lots of hands and calls. Alex is aggressive — raises and bluffs more often.</p>
+        <p>Each bot gets a random archetype and jittered tendencies at the start of every tournament. Use <b>Settings → Reveal Player Personas</b> to see the current styles.</p>
 
         <h3>TOURNAMENT</h3>
         <p>Blinds go up every 8 hands in this trainer. When your stack hits zero you can rebuy (twice). Bots get one rebuy each. Play until one player has all the chips.</p>
@@ -2877,7 +2914,9 @@ input[type="range"] {
     lastCoachKey: '',
     coachCache: null,
     raiseLegal: null,
-    raiseValue: 0
+    raiseValue: 0,
+    presetAccum: 0,
+    raisePresets: [0.5, 1]
   };
 
   let fsPending = false;
@@ -3513,6 +3552,35 @@ input[type="range"] {
     render();
   }
 
+  function clampPreset(value) {
+    const n = Math.round((Number(value) || 0) * 100) / 100;
+    return Math.max(0.1, Math.min(5, n));
+  }
+
+  function fractionLabel(value) {
+    const n = clampPreset(value);
+    if (n === 1) return 'POT';
+    const glyphs = { 0.25: '¼', 0.5: '½', 0.75: '¾', 1.5: '1½', 2: '2×' };
+    if (glyphs[n]) return glyphs[n] + ' POT';
+    return String(n) + '× POT';
+  }
+
+  function updatePresetLabels() {
+    const a = $('#preset1Btn');
+    const b = $('#preset2Btn');
+    if (a) a.textContent = fractionLabel(state.raisePresets[0]);
+    if (b) b.textContent = fractionLabel(state.raisePresets[1]);
+  }
+
+  function setPreset(index, raw) {
+    const value = clampPreset(raw);
+    state.raisePresets[index] = value;
+    const input = $(index === 0 ? '#preset1Input' : '#preset2Input');
+    if (input) input.value = String(value);
+    try { localStorage.setItem('holdemPreset' + (index + 1), String(value)); } catch (err) { void err; }
+    updatePresetLabels();
+  }
+
   function openRaiseSheet() {
     const game = state.game;
     if (!game || !state.started || !game.isHumanTurn()) return;
@@ -3521,6 +3589,8 @@ input[type="range"] {
     if (!legal || !legal.canRaise) return;
 
     state.raiseLegal = legal;
+    state.presetAccum = 0;
+    updatePresetLabels();
     const min = legal.minRaiseTo;
     const max = legal.maxRaiseTo;
     let target;
@@ -3707,7 +3777,12 @@ input[type="range"] {
     });
 
     $('#raiseSlider').addEventListener('input', function (e) {
-      setRaiseValue(e.target.value);
+      const value = Number(e.target.value);
+      if (state.game) {
+        const pot = Math.max(1, state.game.pot);
+        state.presetAccum = (value - state.game.currentBet) / pot;
+      }
+      setRaiseValue(value);
     });
     $('#confirmRaise').addEventListener('click', function () {
       humanAction('raise', state.raiseValue);
@@ -3719,15 +3794,21 @@ input[type="range"] {
         const legal = state.raiseLegal;
         if (!game || !legal) return;
         const preset = btn.getAttribute('data-preset');
-        const pot = game.pot;
-        let value;
+        const base = game.currentBet;
+        const pot = Math.max(1, game.pot);
 
-        if (preset === 'min') value = legal.minRaiseTo;
-        else if (preset === 'allin') value = legal.maxRaiseTo;
-        else if (preset === 'half') value = game.currentBet === 0 ? pot * 0.5 : game.currentBet + pot * 0.5;
-        else value = game.currentBet === 0 ? pot : game.currentBet + pot;
-
-        setRaiseValue(value);
+        if (preset === 'min') {
+          state.presetAccum = (legal.minRaiseTo - base) / pot;
+          setRaiseValue(legal.minRaiseTo);
+        } else if (preset === 'allin') {
+          state.presetAccum = (legal.maxRaiseTo - base) / pot;
+          setRaiseValue(legal.maxRaiseTo);
+        } else {
+          const index = preset === 'a' ? 0 : 1;
+          const maxAccum = (legal.maxRaiseTo - base) / pot;
+          state.presetAccum = Math.min(maxAccum, state.presetAccum + state.raisePresets[index]);
+          setRaiseValue(base + pot * state.presetAccum);
+        }
       });
     });
 
@@ -3771,6 +3852,9 @@ input[type="range"] {
       try { localStorage.setItem('holdemSound', state.soundEnabled ? '1' : '0'); } catch (err) { void err; }
       if (state.soundEnabled) Sound.tap();
     });
+
+    $('#preset1Input').addEventListener('change', function (e) { setPreset(0, e.target.value); });
+    $('#preset2Input').addEventListener('change', function (e) { setPreset(1, e.target.value); });
 
     $('#coachToggle').addEventListener('change', function (e) {
       state.coachEnabled = e.target.checked;
@@ -3825,7 +3909,14 @@ input[type="range"] {
         state.soundEnabled = false;
         $('#soundToggle').checked = false;
       }
+      const preset1 = localStorage.getItem('holdemPreset1');
+      const preset2 = localStorage.getItem('holdemPreset2');
+      if (preset1 !== null) state.raisePresets[0] = clampPreset(preset1);
+      if (preset2 !== null) state.raisePresets[1] = clampPreset(preset2);
     } catch (err) { void err; }
+    $('#preset1Input').value = String(state.raisePresets[0]);
+    $('#preset2Input').value = String(state.raisePresets[1]);
+    updatePresetLabels();
     Sound.setEnabled(state.soundEnabled);
     if (isStandalone()) {
       $('#startBtn').textContent = 'PLAY';

@@ -9,6 +9,7 @@ A mobile-first, full-screen Texas Hold'em tournament trainer with:
 - **Tournament rules**: rising blinds, rebuys, one winner
 - **Coach mode**: your estimated equity, pot odds, and a plain-English recommendation
 - **Sound effects**: tiny synthesized tap, deal, and chip-bet sounds with a menu toggle
+- **Custom raise presets**: Settings lets you set two pot fractions; tap a preset repeatedly to stack it
 - **Persona reveal**: Settings → Reveal Player Personas shows the current randomized bot styles in a dismissible modal
 - **Pixel UI** with large, readable cards and text
 - **No dependencies** and **no network calls** at runtime
@@ -98,7 +99,7 @@ You can also AirDrop the file to your phone. The Home Screen install works best 
 
 - **FOLD** — give up the hand.
 - **CHECK / CALL** — match the current bet, or check if nothing is owed.
-- **RAISE / BET** — opens a slider with Min, ½ Pot, Pot, and All-in presets.
+- **RAISE / BET** — opens a slider with Min, two configurable pot-fraction presets, and All-in. Tap a pot preset again to add another (e.g. Pot twice = two pots).
 - **NEXT HAND** — continue after a hand ends.
 - **Menu** — hand rankings, rules, full screen, coach toggle, sound toggle, persona reveal, and restart.
 
