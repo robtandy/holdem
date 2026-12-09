@@ -63,6 +63,16 @@
         style: def.style || 'balanced',
         profile: def.profile || null,
         chips: 0,
+        buyIns: 1,
+        eliminatedHand: null,
+        stats: {
+          handsPlayed: 0,
+          handsWon: 0,
+          potsWon: 0,
+          showdowns: 0,
+          chipsWon: 0,
+          biggestPot: 0
+        },
         rebuys: isHuman ? 2 : 1,
         hole: [],
         folded: false,
@@ -109,8 +119,11 @@
     const stack = this.config.startingStack;
     this.players.forEach(function (p) {
       p.chips = stack;
+      p.buyIns = 1;
       p.eliminated = false;
+      p.eliminatedHand = null;
       p.winAmount = 0;
+      p.stats = { handsPlayed: 0, handsWon: 0, potsWon: 0, showdowns: 0, chipsWon: 0, biggestPot: 0 };
     });
     for (let i = 0; i < this.players.length; i++) {
       const p = this.players[i];
@@ -240,6 +253,7 @@
           return;
         }
         p.eliminated = true;
+        p.eliminatedHand = this.handNumber;
         this.addLog(p.name + (p.isHuman ? ' are' : ' is') + ' eliminated.');
       } else {
         if (p.rebuys > 0) {
@@ -327,6 +341,7 @@
     for (let round = 0; round < 2; round++) {
       for (let i = 0; i < order.length; i++) order[i].hole.push(this.deck.pop());
     }
+    for (let i = 0; i < active.length; i++) active[i].stats.handsPlayed++;
 
     const inHand = active;
     if (inHand.length === 2) {
@@ -580,6 +595,11 @@
     this.actingIndex = -1;
     this.returnUncalledBet();
 
+    for (let i = 0; i < this.players.length; i++) {
+      const p = this.players[i];
+      if (!p.folded && !p.eliminated && p.hole.length === 2) p.stats.showdowns++;
+    }
+
     const pots = this.buildSidePots();
     this.winners = [];
 
@@ -617,11 +637,15 @@
         if (remainder > 0) remainder--;
         w.chips += amount;
         w.winAmount += amount;
+        w.stats.potsWon++;
+        w.stats.chipsWon += amount;
+        w.stats.biggestPot = Math.max(w.stats.biggestPot, amount);
         if (this.winners.indexOf(w) === -1) this.winners.push(w);
       }
     }
 
     this.pot = 0;
+    for (let i = 0; i < this.winners.length; i++) this.winners[i].stats.handsWon++;
     if (this.winners.length) {
       const revealed = this.players.filter(function (p) {
         return !p.folded && !p.eliminated && p.showdownHand;
@@ -661,6 +685,10 @@
     this.showdownReveal = false;
     winner.chips += this.pot;
     winner.winAmount += this.pot;
+    winner.stats.handsWon++;
+    winner.stats.potsWon++;
+    winner.stats.chipsWon += this.pot;
+    winner.stats.biggestPot = Math.max(winner.stats.biggestPot, this.pot);
     this.winners = [winner];
     this.addLog(winner.name + ' ' + verb(winner, 'win') + ' ' + this.pot + ' — everyone folded.');
     this.pot = 0;
@@ -672,6 +700,7 @@
     if (!p || p.rebuys <= 0) return false;
     p.chips = this.config.startingStack;
     p.rebuys--;
+    p.buyIns++;
     p.eliminated = false;
     this.addLog(p.name + ' ' + verb(p, 'rebuy') + ' for ' + this.config.startingStack + '. ' + p.rebuys + ' rebuy(s) left.');
     this.awaitingRebuy = false;
@@ -685,6 +714,7 @@
     const p = this.players[this.pendingRebuyId];
     if (p) {
       p.eliminated = true;
+      p.eliminatedHand = this.handNumber;
       this.addLog(p.name + ' ' + verb(p, 'decline') + ' to rebuy.');
     }
     this.awaitingRebuy = false;
@@ -699,6 +729,14 @@
     const p = this.getCurrentPlayer();
     return !!p && p.isHuman && !this.handOver &&
       ['preflop', 'flop', 'turn', 'river'].indexOf(this.phase) !== -1;
+  };
+
+  HoldemGame.prototype.getStandings = function () {
+    return this.players.slice().sort(function (a, b) {
+      if (a.eliminated !== b.eliminated) return a.eliminated ? 1 : -1;
+      if (b.chips !== a.chips) return b.chips - a.chips;
+      return (b.eliminatedHand || 0) - (a.eliminatedHand || 0);
+    });
   };
 
   HoldemGame.prototype.getHumanPlace = function () {

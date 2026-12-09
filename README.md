@@ -11,6 +11,7 @@ A mobile-first, full-screen Texas Hold'em tournament trainer with:
 - **Sound effects**: tiny synthesized tap, deal, and chip-bet sounds with a menu toggle
 - **Custom raise presets**: Settings lets you set two pot fractions; tap a preset repeatedly to stack it
 - **Persona reveal**: Settings → Reveal Player Personas shows the current randomized bot styles in a dismissible modal
+- **Tournament summary**: final standings, chips, net, hands, pots, showdowns, rebuys, and each player's persona
 - **Pixel UI** with large, readable cards and text
 - **No dependencies** and **no network calls** at runtime
 

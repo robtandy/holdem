@@ -116,6 +116,10 @@ function testSidePots() {
   const showdownLog = g.log.map((entry) => entry.text).join(' ');
   assert(showdownLog.includes('Three Twos'), 'showdown log should include the winning hand');
   assert(showdownLog.includes('Pair of Aces'), 'showdown log should include losing hands');
+  assert.strictEqual(g.players[0].stats.potsWon, 1);
+  assert.strictEqual(g.players[1].stats.potsWon, 1);
+  assert.strictEqual(g.players[0].stats.showdowns, 1);
+  assert.strictEqual(g.getStandings().length, g.players.length);
 }
 
 function testEngineSimulation() {

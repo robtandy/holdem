@@ -234,9 +234,11 @@
 
   <!-- Game over -->
   <div class="overlay center hidden" id="gameOverOverlay">
-    <div class="sheet center-sheet pixel-panel" role="dialog" aria-label="Tournament over">
+    <div class="sheet tall-sheet pixel-panel summary-sheet" role="dialog" aria-label="Tournament summary">
+      <div class="sheet-head"><span>TOURNAMENT SUMMARY</span></div>
       <h2 id="gameOverTitle">TOURNAMENT OVER</h2>
       <p id="gameOverText"></p>
+      <div class="summary-list" id="summaryList"></div>
       <button class="pixel-btn btn-call btn-wide" id="restartBtn" type="button">NEW TOURNAMENT</button>
     </div>
   </div>

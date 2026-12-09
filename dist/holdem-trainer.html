@@ -689,6 +689,90 @@ button {
   text-overflow: ellipsis;
 }
 
+.summary-sheet {
+  max-width: 520px;
+  text-align: left;
+}
+
+.summary-sheet h2,
+.summary-sheet > p {
+  text-align: center;
+}
+
+.summary-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0 6px;
+}
+
+.summary-row {
+  padding: 7px 9px;
+  background: var(--panel-3);
+  border: 2px solid var(--line);
+}
+
+.summary-row.is-winner {
+  border-color: var(--green);
+  box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.2);
+}
+
+.summary-top {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.summary-place {
+  flex: 0 0 auto;
+  width: 30px;
+  font-family: var(--font-read);
+  font-size: 18px;
+  color: var(--gold);
+}
+
+.summary-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 19px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.summary-persona {
+  flex: 0 0 auto;
+  font-family: var(--font-read);
+  font-size: 17px;
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+.summary-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin-top: 4px;
+  font-family: var(--font-read);
+  font-size: 16px;
+  color: var(--muted);
+}
+
+.summary-stats b {
+  color: var(--text);
+  font-weight: 400;
+}
+
+.summary-stats b.positive {
+  color: var(--green);
+}
+
+.summary-stats b.negative {
+  color: var(--red);
+}
+
 /* ── Log / controls ──────────────────────────────────────── */
 
 .toast {
@@ -1522,9 +1606,11 @@ input[type="range"] {
 
   <!-- Game over -->
   <div class="overlay center hidden" id="gameOverOverlay">
-    <div class="sheet center-sheet pixel-panel" role="dialog" aria-label="Tournament over">
+    <div class="sheet tall-sheet pixel-panel summary-sheet" role="dialog" aria-label="Tournament summary">
+      <div class="sheet-head"><span>TOURNAMENT SUMMARY</span></div>
       <h2 id="gameOverTitle">TOURNAMENT OVER</h2>
       <p id="gameOverText"></p>
+      <div class="summary-list" id="summaryList"></div>
       <button class="pixel-btn btn-call btn-wide" id="restartBtn" type="button">NEW TOURNAMENT</button>
     </div>
   </div>
@@ -1885,6 +1971,16 @@ input[type="range"] {
         style: def.style || 'balanced',
         profile: def.profile || null,
         chips: 0,
+        buyIns: 1,
+        eliminatedHand: null,
+        stats: {
+          handsPlayed: 0,
+          handsWon: 0,
+          potsWon: 0,
+          showdowns: 0,
+          chipsWon: 0,
+          biggestPot: 0
+        },
         rebuys: isHuman ? 2 : 1,
         hole: [],
         folded: false,
@@ -1931,8 +2027,11 @@ input[type="range"] {
     const stack = this.config.startingStack;
     this.players.forEach(function (p) {
       p.chips = stack;
+      p.buyIns = 1;
       p.eliminated = false;
+      p.eliminatedHand = null;
       p.winAmount = 0;
+      p.stats = { handsPlayed: 0, handsWon: 0, potsWon: 0, showdowns: 0, chipsWon: 0, biggestPot: 0 };
     });
     for (let i = 0; i < this.players.length; i++) {
       const p = this.players[i];
@@ -2062,6 +2161,7 @@ input[type="range"] {
           return;
         }
         p.eliminated = true;
+        p.eliminatedHand = this.handNumber;
         this.addLog(p.name + (p.isHuman ? ' are' : ' is') + ' eliminated.');
       } else {
         if (p.rebuys > 0) {
@@ -2149,6 +2249,7 @@ input[type="range"] {
     for (let round = 0; round < 2; round++) {
       for (let i = 0; i < order.length; i++) order[i].hole.push(this.deck.pop());
     }
+    for (let i = 0; i < active.length; i++) active[i].stats.handsPlayed++;
 
     const inHand = active;
     if (inHand.length === 2) {
@@ -2402,6 +2503,11 @@ input[type="range"] {
     this.actingIndex = -1;
     this.returnUncalledBet();
 
+    for (let i = 0; i < this.players.length; i++) {
+      const p = this.players[i];
+      if (!p.folded && !p.eliminated && p.hole.length === 2) p.stats.showdowns++;
+    }
+
     const pots = this.buildSidePots();
     this.winners = [];
 
@@ -2439,11 +2545,15 @@ input[type="range"] {
         if (remainder > 0) remainder--;
         w.chips += amount;
         w.winAmount += amount;
+        w.stats.potsWon++;
+        w.stats.chipsWon += amount;
+        w.stats.biggestPot = Math.max(w.stats.biggestPot, amount);
         if (this.winners.indexOf(w) === -1) this.winners.push(w);
       }
     }
 
     this.pot = 0;
+    for (let i = 0; i < this.winners.length; i++) this.winners[i].stats.handsWon++;
     if (this.winners.length) {
       const revealed = this.players.filter(function (p) {
         return !p.folded && !p.eliminated && p.showdownHand;
@@ -2483,6 +2593,10 @@ input[type="range"] {
     this.showdownReveal = false;
     winner.chips += this.pot;
     winner.winAmount += this.pot;
+    winner.stats.handsWon++;
+    winner.stats.potsWon++;
+    winner.stats.chipsWon += this.pot;
+    winner.stats.biggestPot = Math.max(winner.stats.biggestPot, this.pot);
     this.winners = [winner];
     this.addLog(winner.name + ' ' + verb(winner, 'win') + ' ' + this.pot + ' — everyone folded.');
     this.pot = 0;
@@ -2494,6 +2608,7 @@ input[type="range"] {
     if (!p || p.rebuys <= 0) return false;
     p.chips = this.config.startingStack;
     p.rebuys--;
+    p.buyIns++;
     p.eliminated = false;
     this.addLog(p.name + ' ' + verb(p, 'rebuy') + ' for ' + this.config.startingStack + '. ' + p.rebuys + ' rebuy(s) left.');
     this.awaitingRebuy = false;
@@ -2507,6 +2622,7 @@ input[type="range"] {
     const p = this.players[this.pendingRebuyId];
     if (p) {
       p.eliminated = true;
+      p.eliminatedHand = this.handNumber;
       this.addLog(p.name + ' ' + verb(p, 'decline') + ' to rebuy.');
     }
     this.awaitingRebuy = false;
@@ -2521,6 +2637,14 @@ input[type="range"] {
     const p = this.getCurrentPlayer();
     return !!p && p.isHuman && !this.handOver &&
       ['preflop', 'flop', 'turn', 'river'].indexOf(this.phase) !== -1;
+  };
+
+  HoldemGame.prototype.getStandings = function () {
+    return this.players.slice().sort(function (a, b) {
+      if (a.eliminated !== b.eliminated) return a.eliminated ? 1 : -1;
+      if (b.chips !== a.chips) return b.chips - a.chips;
+      return (b.eliminatedHand || 0) - (a.eliminatedHand || 0);
+    });
   };
 
   HoldemGame.prototype.getHumanPlace = function () {
@@ -3464,6 +3588,36 @@ input[type="range"] {
     showOverlay('rebuyOverlay');
   }
 
+  function renderSummary(game) {
+    const standings = game.getStandings();
+    const buyIn = game.config.startingStack;
+
+    $('#summaryList').innerHTML = standings.map(function (p, index) {
+      const buyIns = p.buyIns || 1;
+      const net = p.chips - buyIns * buyIn;
+      const persona = p.isHuman ? 'Human' : (p.profile && p.profile.label ? p.profile.label : '—');
+      const netClass = net > 0 ? 'positive' : net < 0 ? 'negative' : '';
+      const netText = (net > 0 ? '+' : '') + fmt(net);
+      const place = index + 1;
+
+      return '<div class="summary-row' + (place === 1 ? ' is-winner' : '') + '">' +
+        '<div class="summary-top">' +
+          '<span class="summary-place">#' + place + '</span>' +
+          '<span class="summary-name">' + escapeHtml(p.name) + '</span>' +
+          '<span class="summary-persona">' + escapeHtml(persona) + '</span>' +
+        '</div>' +
+        '<div class="summary-stats">' +
+          '<span>CHIPS <b>' + fmt(p.chips) + '</b></span>' +
+          '<span>NET <b class="' + netClass + '">' + netText + '</b></span>' +
+          '<span>HANDS <b>' + p.stats.handsPlayed + '</b></span>' +
+          '<span>POTS <b>' + p.stats.potsWon + '</b></span>' +
+          '<span>SHOWDOWNS <b>' + p.stats.showdowns + '</b></span>' +
+          '<span>REBUYS <b>' + Math.max(0, buyIns - 1) + '</b></span>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
   function maybeShowGameOver() {
     const game = state.game;
     if (!game.tournamentOver) {
@@ -3475,6 +3629,8 @@ input[type="range"] {
     hideOverlay('rebuyOverlay');
 
     const human = game.getHuman();
+    const standings = game.getStandings();
+    const humanPlace = standings.findIndex(function (p) { return p.isHuman; }) + 1;
     let title = 'Tournament over';
     let text = '';
 
@@ -3483,9 +3639,9 @@ input[type="range"] {
       text = 'You took every chip. Nicely played.';
     } else if (game.humanEliminated || (human && human.eliminated)) {
       title = 'You’re out';
-      const place = game.getHumanPlace();
+      const place = humanPlace || game.getHumanPlace();
       const suffix = place === 1 ? 'st' : place === 2 ? 'nd' : place === 3 ? 'rd' : 'th';
-      text = 'You finished ' + place + suffix + '. Rebuy again or start fresh.';
+      text = 'You finished ' + place + suffix + '.';
     } else if (game.winner) {
       title = game.winner.name + ' wins';
       text = 'The tournament is over.';
@@ -3493,6 +3649,7 @@ input[type="range"] {
 
     $('#gameOverTitle').textContent = title;
     $('#gameOverText').textContent = text;
+    renderSummary(game);
     showOverlay('gameOverOverlay');
   }
 

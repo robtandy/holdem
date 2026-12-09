@@ -678,6 +678,90 @@ button {
   text-overflow: ellipsis;
 }
 
+.summary-sheet {
+  max-width: 520px;
+  text-align: left;
+}
+
+.summary-sheet h2,
+.summary-sheet > p {
+  text-align: center;
+}
+
+.summary-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0 6px;
+}
+
+.summary-row {
+  padding: 7px 9px;
+  background: var(--panel-3);
+  border: 2px solid var(--line);
+}
+
+.summary-row.is-winner {
+  border-color: var(--green);
+  box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.2);
+}
+
+.summary-top {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.summary-place {
+  flex: 0 0 auto;
+  width: 30px;
+  font-family: var(--font-read);
+  font-size: 18px;
+  color: var(--gold);
+}
+
+.summary-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 19px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.summary-persona {
+  flex: 0 0 auto;
+  font-family: var(--font-read);
+  font-size: 17px;
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+.summary-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin-top: 4px;
+  font-family: var(--font-read);
+  font-size: 16px;
+  color: var(--muted);
+}
+
+.summary-stats b {
+  color: var(--text);
+  font-weight: 400;
+}
+
+.summary-stats b.positive {
+  color: var(--green);
+}
+
+.summary-stats b.negative {
+  color: var(--red);
+}
+
 /* ── Log / controls ──────────────────────────────────────── */
 
 .toast {

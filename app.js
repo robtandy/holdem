@@ -571,6 +571,36 @@
     showOverlay('rebuyOverlay');
   }
 
+  function renderSummary(game) {
+    const standings = game.getStandings();
+    const buyIn = game.config.startingStack;
+
+    $('#summaryList').innerHTML = standings.map(function (p, index) {
+      const buyIns = p.buyIns || 1;
+      const net = p.chips - buyIns * buyIn;
+      const persona = p.isHuman ? 'Human' : (p.profile && p.profile.label ? p.profile.label : '—');
+      const netClass = net > 0 ? 'positive' : net < 0 ? 'negative' : '';
+      const netText = (net > 0 ? '+' : '') + fmt(net);
+      const place = index + 1;
+
+      return '<div class="summary-row' + (place === 1 ? ' is-winner' : '') + '">' +
+        '<div class="summary-top">' +
+          '<span class="summary-place">#' + place + '</span>' +
+          '<span class="summary-name">' + escapeHtml(p.name) + '</span>' +
+          '<span class="summary-persona">' + escapeHtml(persona) + '</span>' +
+        '</div>' +
+        '<div class="summary-stats">' +
+          '<span>CHIPS <b>' + fmt(p.chips) + '</b></span>' +
+          '<span>NET <b class="' + netClass + '">' + netText + '</b></span>' +
+          '<span>HANDS <b>' + p.stats.handsPlayed + '</b></span>' +
+          '<span>POTS <b>' + p.stats.potsWon + '</b></span>' +
+          '<span>SHOWDOWNS <b>' + p.stats.showdowns + '</b></span>' +
+          '<span>REBUYS <b>' + Math.max(0, buyIns - 1) + '</b></span>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
   function maybeShowGameOver() {
     const game = state.game;
     if (!game.tournamentOver) {
@@ -582,6 +612,8 @@
     hideOverlay('rebuyOverlay');
 
     const human = game.getHuman();
+    const standings = game.getStandings();
+    const humanPlace = standings.findIndex(function (p) { return p.isHuman; }) + 1;
     let title = 'Tournament over';
     let text = '';
 
@@ -590,9 +622,9 @@
       text = 'You took every chip. Nicely played.';
     } else if (game.humanEliminated || (human && human.eliminated)) {
       title = 'You’re out';
-      const place = game.getHumanPlace();
+      const place = humanPlace || game.getHumanPlace();
       const suffix = place === 1 ? 'st' : place === 2 ? 'nd' : place === 3 ? 'rd' : 'th';
-      text = 'You finished ' + place + suffix + '. Rebuy again or start fresh.';
+      text = 'You finished ' + place + suffix + '.';
     } else if (game.winner) {
       title = game.winner.name + ' wins';
       text = 'The tournament is over.';
@@ -600,6 +632,7 @@
 
     $('#gameOverTitle').textContent = title;
     $('#gameOverText').textContent = text;
+    renderSummary(game);
     showOverlay('gameOverOverlay');
   }
 
