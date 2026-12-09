@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="felt" cx="50%" cy="38%" r="70%">
+      <stop offset="0" stop-color="#11724a"/>
+      <stop offset="0.6" stop-color="#0b4a2e"/>
+      <stop offset="1" stop-color="#07331f"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#04150f"/>
+  <ellipse cx="256" cy="268" rx="206" ry="166" fill="#2e1d14"/>
+  <ellipse cx="256" cy="262" rx="190" ry="150" fill="url(#felt)" stroke="#e8b44a" stroke-opacity=".35" stroke-width="3"/>
+  <g transform="translate(154 178) rotate(-9)">
+    <rect width="104" height="146" rx="14" fill="#f7f2e7" stroke="#d9d0bc" stroke-width="3"/>
+    <text x="52" y="72" text-anchor="middle" font-family="Georgia, serif" font-size="58" font-weight="700" fill="#161616">A</text>
+    <text x="52" y="118" text-anchor="middle" font-family="Georgia, serif" font-size="48" fill="#c0392b">♥</text>
+  </g>
+  <g transform="translate(254 178) rotate(9)">
+    <rect width="104" height="146" rx="14" fill="#f7f2e7" stroke="#d9d0bc" stroke-width="3"/>
+    <text x="52" y="72" text-anchor="middle" font-family="Georgia, serif" font-size="58" font-weight="700" fill="#161616">K</text>
+    <text x="52" y="118" text-anchor="middle" font-family="Georgia, serif" font-size="48" fill="#161616">♠</text>
+  </g>
+  <text x="256" y="402" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="24" font-weight="800" letter-spacing="5" fill="#e8b44a">HOLD'EM</text>
+</svg>

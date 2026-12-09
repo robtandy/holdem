@@ -1,0 +1,11 @@
+{
+  "name": "holdem-trainer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mobile-first Texas Hold'em tournament trainer with equity-based bots and coach hints.",
+  "scripts": {
+    "test": "node test/engine.test.js",
+    "build": "node build.js",
+    "serve": "python3 -m http.server 8080 --bind 0.0.0.0"
+  }
+}
