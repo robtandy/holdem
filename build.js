@@ -26,8 +26,8 @@ html = html
   .replace(/\s*<link rel="manifest"[^>]*>\n/g, '')
   .replace(/\s*<link rel="icon"[^>]*>\n/g, '')
   .replace(/\s*<link rel="apple-touch-icon"[^>]*>\n/g, '')
-  .replace('  <link rel="stylesheet" href="styles.css">', function () { return '  <style>\n' + css + '\n  </style>'; })
-  .replace(/\s*<script src="(?:poker|game|bots|audio|app)\.js"><\/script>/g, '')
+  .replace(/  <link rel="stylesheet" href="styles\.css(?:\?[^"]*)?">/, function () { return '  <style>\n' + css + '\n  </style>'; })
+  .replace(/\s*<script src="(?:poker|game|bots|audio|app)\.js(?:\?[^"]*)?"><\/script>/g, '')
   .replace('</body>', function () { return '  <script>\n' + js + '\n  </script>\n</body>'; });
 
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });

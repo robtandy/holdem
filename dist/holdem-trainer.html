@@ -1003,6 +1003,14 @@ button {
   color: var(--muted);
 }
 
+.build-tag {
+  margin: 6px 2px 8px;
+  font-family: var(--font-read);
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
 .menu-toggle {
   display: flex;
   align-items: center;
@@ -1531,6 +1539,8 @@ input[type="range"] {
       <p class="menu-hint">Raise presets are pot fractions. Tap one again to add another.</p>
       <p class="menu-hint">Coach off gives the space to the table log.</p>
       <button class="menu-item" id="personasBtn" type="button">REVEAL PLAYER PERSONAS</button>
+      <button class="menu-item" id="refreshBtn" type="button">REFRESH APP / CLEAR CACHE</button>
+      <p class="build-tag">BUILD v9</p>
       <button class="menu-item" type="button" data-close="menuOverlay">RESUME</button>
     </div>
   </div>
@@ -4012,6 +4022,31 @@ input[type="range"] {
       showOverlay('personasOverlay');
     });
 
+    $('#refreshBtn').addEventListener('click', function () {
+      toast('Refreshing app…');
+      const done = function () {
+        const url = new URL(location.href);
+        url.searchParams.set('refresh', String(Date.now()));
+        location.replace(url.toString());
+      };
+      try {
+        const tasks = [];
+        if ('serviceWorker' in navigator) {
+          tasks.push(navigator.serviceWorker.getRegistrations().then(function (regs) {
+            return Promise.all(regs.map(function (reg) { return reg.unregister(); }));
+          }));
+        }
+        if (window.caches) {
+          tasks.push(caches.keys().then(function (keys) {
+            return Promise.all(keys.map(function (key) { return caches.delete(key); }));
+          }));
+        }
+        Promise.all(tasks).then(done).catch(done);
+      } catch (err) {
+        done();
+      }
+    });
+
     $('#rankingsBtn').addEventListener('click', function () {
       hideOverlay('menuOverlay');
       showOverlay('rankingsOverlay');
@@ -4127,7 +4162,9 @@ input[type="range"] {
     updateFullscreenLabel();
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js').catch(function () {});
+        navigator.serviceWorker.register('sw.js?v=9', { updateViaCache: 'none' })
+          .then(function (reg) { reg.update().catch(function () {}); })
+          .catch(function () {});
       });
     }
     startNewGame(true);

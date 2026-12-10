@@ -1,5 +1,5 @@
 /* Minimal offline cache so "Add to Home Screen" launches without browser chrome. */
-const CACHE = 'holdem-trainer-v8';
+const CACHE = 'holdem-trainer-v9';
 const ASSETS = [
   './',
   './index.html',

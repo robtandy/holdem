@@ -975,6 +975,31 @@
       showOverlay('personasOverlay');
     });
 
+    $('#refreshBtn').addEventListener('click', function () {
+      toast('Refreshing app…');
+      const done = function () {
+        const url = new URL(location.href);
+        url.searchParams.set('refresh', String(Date.now()));
+        location.replace(url.toString());
+      };
+      try {
+        const tasks = [];
+        if ('serviceWorker' in navigator) {
+          tasks.push(navigator.serviceWorker.getRegistrations().then(function (regs) {
+            return Promise.all(regs.map(function (reg) { return reg.unregister(); }));
+          }));
+        }
+        if (window.caches) {
+          tasks.push(caches.keys().then(function (keys) {
+            return Promise.all(keys.map(function (key) { return caches.delete(key); }));
+          }));
+        }
+        Promise.all(tasks).then(done).catch(done);
+      } catch (err) {
+        done();
+      }
+    });
+
     $('#rankingsBtn').addEventListener('click', function () {
       hideOverlay('menuOverlay');
       showOverlay('rankingsOverlay');
@@ -1090,7 +1115,9 @@
     updateFullscreenLabel();
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js').catch(function () {});
+        navigator.serviceWorker.register('sw.js?v=9', { updateViaCache: 'none' })
+          .then(function (reg) { reg.update().catch(function () {}); })
+          .catch(function () {});
       });
     }
     startNewGame(true);

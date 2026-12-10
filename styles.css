@@ -992,6 +992,14 @@ button {
   color: var(--muted);
 }
 
+.build-tag {
+  margin: 6px 2px 8px;
+  font-family: var(--font-read);
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
 .menu-toggle {
   display: flex;
   align-items: center;
