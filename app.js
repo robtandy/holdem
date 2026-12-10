@@ -1005,10 +1005,16 @@
     $('#preset1Input').addEventListener('change', function (e) { setPreset(0, e.target.value); });
     $('#preset2Input').addEventListener('change', function (e) { setPreset(1, e.target.value); });
 
-    $('#speedSelect').addEventListener('change', function (e) {
-      state.playSpeed = ['fast', 'normal', 'slow'].indexOf(e.target.value) !== -1 ? e.target.value : 'normal';
-      try { localStorage.setItem('holdemSpeed', state.playSpeed); } catch (err) { void err; }
-    });
+    function applyPlaySpeed(value) {
+      const next = ['fast', 'normal', 'slow'].indexOf(value) !== -1 ? value : 'normal';
+      if (next === state.playSpeed) return;
+      state.playSpeed = next;
+      try { localStorage.setItem('holdemSpeed', next); } catch (err) { void err; }
+      toast('Play speed: ' + next.toUpperCase());
+    }
+
+    $('#speedSelect').addEventListener('change', function (e) { applyPlaySpeed(e.target.value); });
+    $('#speedSelect').addEventListener('input', function (e) { applyPlaySpeed(e.target.value); });
 
     $('#coachToggle').addEventListener('change', function (e) {
       state.coachEnabled = e.target.checked;
