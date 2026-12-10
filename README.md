@@ -153,6 +153,8 @@ The test suite checks hand evaluation, wheel straights, kickers, equity sanity, 
 
 The minimum bet is one big blind. The minimum raise is the size of the last full bet or raise. At 10/20, the first raise must be to at least 40. If the opening bet is 60, the next minimum raise is to 120. If a player raises from 20 to 60, that raise is 40, so the next minimum raise is to 100. An all-in for less than a full raise is allowed. Home games sometimes vary, so confirm with the host.
 
+**RAISE TO** means the total bet level for the round, not the extra chips. If you already have chips in, you add only the difference. Example: A bets 60; B raises to 120. B puts in 120 total (60 to call + 60 raise), and A must add 60 more to call.
+
 ## Project layout
 
 ```
