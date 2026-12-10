@@ -151,7 +151,7 @@ The test suite checks hand evaluation, wheel straights, kickers, equity sanity, 
 
 ## Minimum bet
 
-The minimum bet is one big blind. The minimum raise is the size of the previous bet or raise. Preflop at 10/20, the minimum raise is to 40. If someone bets 60, the next minimum raise is to 120. If a player cannot cover a full raise, an all-in for less is allowed.
+The minimum bet is one big blind. The minimum raise is the size of the last full bet or raise. At 10/20, the first raise must be to at least 40. If the opening bet is 60, the next minimum raise is to 120. If a player raises from 20 to 60, that raise is 40, so the next minimum raise is to 100. An all-in for less than a full raise is allowed, but it does not reopen betting for players who already acted. Home games sometimes vary, so confirm with the host.
 
 ## Project layout
 
