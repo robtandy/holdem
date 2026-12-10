@@ -1029,7 +1029,8 @@ button {
   letter-spacing: 0.03em;
 }
 
-.menu-field input {
+.menu-field input,
+.menu-field select {
   width: 88px;
   min-height: 34px;
   padding: 2px 6px;
@@ -1039,6 +1040,13 @@ button {
   font-family: var(--font-read);
   font-size: 20px;
   text-align: right;
+}
+
+.menu-field select {
+  width: 112px;
+  text-align: left;
+  appearance: none;
+  -webkit-appearance: none;
 }
 
 /* ── Raise sheet ─────────────────────────────────────────── */

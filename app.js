@@ -23,7 +23,8 @@
     raiseLegal: null,
     raiseValue: 0,
     presetAccum: 0,
-    raisePresets: [0.5, 1]
+    raisePresets: [0.5, 1],
+    playSpeed: 'normal'
   };
 
   let fsPending = false;
@@ -636,6 +637,12 @@
     showOverlay('gameOverOverlay');
   }
 
+  function botDelay() {
+    if (state.playSpeed === 'fast') return 160 + Math.random() * 120;
+    if (state.playSpeed === 'slow') return 1200 + Math.random() * 700;
+    return 620 + Math.random() * 520;
+  }
+
   function scheduleBot() {
     clearTimeout(state.botTimer);
     state.botTimer = null;
@@ -675,7 +682,7 @@
         }
       }
       render();
-    }, 620 + Math.random() * 520);
+    }, botDelay());
   }
 
   function humanAction(action, amount) {
@@ -938,8 +945,10 @@
         const pot = Math.max(1, game.pot);
 
         if (preset === 'min') {
-          state.presetAccum = (legal.minRaiseTo - base) / pot;
-          setRaiseValue(legal.minRaiseTo);
+          const maxAccum = (legal.maxRaiseTo - base) / pot;
+          const minAccum = (legal.minRaiseTo - base) / pot;
+          state.presetAccum = Math.min(maxAccum, state.presetAccum + minAccum);
+          setRaiseValue(base + pot * state.presetAccum);
         } else if (preset === 'allin') {
           state.presetAccum = (legal.maxRaiseTo - base) / pot;
           setRaiseValue(legal.maxRaiseTo);
@@ -995,6 +1004,11 @@
 
     $('#preset1Input').addEventListener('change', function (e) { setPreset(0, e.target.value); });
     $('#preset2Input').addEventListener('change', function (e) { setPreset(1, e.target.value); });
+
+    $('#speedSelect').addEventListener('change', function (e) {
+      state.playSpeed = ['fast', 'normal', 'slow'].indexOf(e.target.value) !== -1 ? e.target.value : 'normal';
+      try { localStorage.setItem('holdemSpeed', state.playSpeed); } catch (err) { void err; }
+    });
 
     $('#coachToggle').addEventListener('change', function (e) {
       state.coachEnabled = e.target.checked;
@@ -1053,9 +1067,12 @@
       const preset2 = localStorage.getItem('holdemPreset2');
       if (preset1 !== null) state.raisePresets[0] = clampPreset(preset1);
       if (preset2 !== null) state.raisePresets[1] = clampPreset(preset2);
+      const savedSpeed = localStorage.getItem('holdemSpeed');
+      if (savedSpeed === 'fast' || savedSpeed === 'slow' || savedSpeed === 'normal') state.playSpeed = savedSpeed;
     } catch (err) { void err; }
     $('#preset1Input').value = String(state.raisePresets[0]);
     $('#preset2Input').value = String(state.raisePresets[1]);
+    $('#speedSelect').value = state.playSpeed;
     updatePresetLabels();
     Sound.setEnabled(state.soundEnabled);
     if (isStandalone()) {

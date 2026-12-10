@@ -133,6 +133,14 @@
         <input type="checkbox" id="soundToggle" checked>
       </label>
       <label class="menu-field">
+        <span>PLAY SPEED</span>
+        <select id="speedSelect">
+          <option value="fast">FAST</option>
+          <option value="normal" selected>NORMAL</option>
+          <option value="slow">SLOW</option>
+        </select>
+      </label>
+      <label class="menu-field">
         <span>PRESET 1 (× POT)</span>
         <input id="preset1Input" type="number" inputmode="decimal" min="0.1" max="5" step="0.05" value="0.5">
       </label>
@@ -198,6 +206,9 @@
 
         <h3>POT ODDS</h3>
         <p>Pot odds = call amount / (pot + call amount). Example: the pot is 30 and you must call 20. That is 20 / (30 + 20) = 40%. If your equity is higher than the pot odds, calling is profitable in the long run.</p>
+
+        <h3>MINIMUM BET / RAISE</h3>
+        <p>The minimum bet is one big blind. The minimum raise is the size of the previous bet or raise. Preflop at 10/20, the minimum raise is to 40. If someone bets 60, the next minimum raise is to 120. If you cannot cover a full raise, an all-in for less is allowed.</p>
 
         <h3>OFFLINE</h3>
         <p>To play with no connection, use <b>Menu → Download Offline Copy</b> while you are online. Save the file to your phone and open it from Files whenever you want. It contains the game, styles, and fonts in one file. If you installed the app from an HTTPS address, the installed app also works offline automatically.</p>

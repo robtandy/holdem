@@ -1040,7 +1040,8 @@ button {
   letter-spacing: 0.03em;
 }
 
-.menu-field input {
+.menu-field input,
+.menu-field select {
   width: 88px;
   min-height: 34px;
   padding: 2px 6px;
@@ -1050,6 +1051,13 @@ button {
   font-family: var(--font-read);
   font-size: 20px;
   text-align: right;
+}
+
+.menu-field select {
+  width: 112px;
+  text-align: left;
+  appearance: none;
+  -webkit-appearance: none;
 }
 
 /* ── Raise sheet ─────────────────────────────────────────── */
@@ -1505,6 +1513,14 @@ input[type="range"] {
         <input type="checkbox" id="soundToggle" checked>
       </label>
       <label class="menu-field">
+        <span>PLAY SPEED</span>
+        <select id="speedSelect">
+          <option value="fast">FAST</option>
+          <option value="normal" selected>NORMAL</option>
+          <option value="slow">SLOW</option>
+        </select>
+      </label>
+      <label class="menu-field">
         <span>PRESET 1 (× POT)</span>
         <input id="preset1Input" type="number" inputmode="decimal" min="0.1" max="5" step="0.05" value="0.5">
       </label>
@@ -1570,6 +1586,9 @@ input[type="range"] {
 
         <h3>POT ODDS</h3>
         <p>Pot odds = call amount / (pot + call amount). Example: the pot is 30 and you must call 20. That is 20 / (30 + 20) = 40%. If your equity is higher than the pot odds, calling is profitable in the long run.</p>
+
+        <h3>MINIMUM BET / RAISE</h3>
+        <p>The minimum bet is one big blind. The minimum raise is the size of the previous bet or raise. Preflop at 10/20, the minimum raise is to 40. If someone bets 60, the next minimum raise is to 120. If you cannot cover a full raise, an all-in for less is allowed.</p>
 
         <h3>OFFLINE</h3>
         <p>To play with no connection, use <b>Menu → Download Offline Copy</b> while you are online. Save the file to your phone and open it from Files whenever you want. It contains the game, styles, and fonts in one file. If you installed the app from an HTTPS address, the installed app also works offline automatically.</p>
@@ -3040,7 +3059,8 @@ input[type="range"] {
     raiseLegal: null,
     raiseValue: 0,
     presetAccum: 0,
-    raisePresets: [0.5, 1]
+    raisePresets: [0.5, 1],
+    playSpeed: 'normal'
   };
 
   let fsPending = false;
@@ -3653,6 +3673,12 @@ input[type="range"] {
     showOverlay('gameOverOverlay');
   }
 
+  function botDelay() {
+    if (state.playSpeed === 'fast') return 160 + Math.random() * 120;
+    if (state.playSpeed === 'slow') return 1200 + Math.random() * 700;
+    return 620 + Math.random() * 520;
+  }
+
   function scheduleBot() {
     clearTimeout(state.botTimer);
     state.botTimer = null;
@@ -3692,7 +3718,7 @@ input[type="range"] {
         }
       }
       render();
-    }, 620 + Math.random() * 520);
+    }, botDelay());
   }
 
   function humanAction(action, amount) {
@@ -3955,8 +3981,10 @@ input[type="range"] {
         const pot = Math.max(1, game.pot);
 
         if (preset === 'min') {
-          state.presetAccum = (legal.minRaiseTo - base) / pot;
-          setRaiseValue(legal.minRaiseTo);
+          const maxAccum = (legal.maxRaiseTo - base) / pot;
+          const minAccum = (legal.minRaiseTo - base) / pot;
+          state.presetAccum = Math.min(maxAccum, state.presetAccum + minAccum);
+          setRaiseValue(base + pot * state.presetAccum);
         } else if (preset === 'allin') {
           state.presetAccum = (legal.maxRaiseTo - base) / pot;
           setRaiseValue(legal.maxRaiseTo);
@@ -4012,6 +4040,11 @@ input[type="range"] {
 
     $('#preset1Input').addEventListener('change', function (e) { setPreset(0, e.target.value); });
     $('#preset2Input').addEventListener('change', function (e) { setPreset(1, e.target.value); });
+
+    $('#speedSelect').addEventListener('change', function (e) {
+      state.playSpeed = ['fast', 'normal', 'slow'].indexOf(e.target.value) !== -1 ? e.target.value : 'normal';
+      try { localStorage.setItem('holdemSpeed', state.playSpeed); } catch (err) { void err; }
+    });
 
     $('#coachToggle').addEventListener('change', function (e) {
       state.coachEnabled = e.target.checked;
@@ -4070,9 +4103,12 @@ input[type="range"] {
       const preset2 = localStorage.getItem('holdemPreset2');
       if (preset1 !== null) state.raisePresets[0] = clampPreset(preset1);
       if (preset2 !== null) state.raisePresets[1] = clampPreset(preset2);
+      const savedSpeed = localStorage.getItem('holdemSpeed');
+      if (savedSpeed === 'fast' || savedSpeed === 'slow' || savedSpeed === 'normal') state.playSpeed = savedSpeed;
     } catch (err) { void err; }
     $('#preset1Input').value = String(state.raisePresets[0]);
     $('#preset2Input').value = String(state.raisePresets[1]);
+    $('#speedSelect').value = state.playSpeed;
     updatePresetLabels();
     Sound.setEnabled(state.soundEnabled);
     if (isStandalone()) {
