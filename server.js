@@ -51,6 +51,7 @@ class GameSession {
     this.engine = null;
     this.settings = normalizeSettings({});
     this.currentGameHands = [];
+    this.runId = 0;
     this.capturedHand = -1;
     this.recorded = false;
     this.busy = false;
@@ -81,8 +82,10 @@ class GameSession {
   }
 
   start(settings) {
+    this.runId++;
     this.settings = normalizeSettings(settings);
     this.currentGameHands = [];
+    this.runId = 0;
     this.capturedHand = -1;
     this.recorded = false;
     this.busy = false;
@@ -215,7 +218,7 @@ class GameSession {
     return 620 + Math.random() * 520;
   }
 
-  async chooseAction(p) {
+  async chooseAction(p, runId) {
     if (this.settings.aiModel === 'normal') {
       return BotBrain.decide(this.engine, p, { iterations: this.engine.community.length === 0 ? 150 : 200 });
     }
@@ -231,8 +234,10 @@ class GameSession {
         choices: legal.choices,
         actions: legal.actions
       });
+      if (runId !== this.runId) return null;
       return result.action;
     } catch (err) {
+      if (runId !== this.runId) return null;
       this.paused = true;
       this.lastError = {
         message: 'AI decision failed for ' + p.name + ': ' + err.message,
@@ -246,9 +251,10 @@ class GameSession {
 
   async advance() {
     if (!this.engine || this.busy || this.paused) return;
+    const runId = this.runId;
     this.busy = true;
     try {
-      while (!this.stopped) {
+      while (!this.stopped && runId === this.runId) {
         this.captureHand();
         if (this.engine.tournamentOver) {
           this.recordGame();
@@ -275,12 +281,12 @@ class GameSession {
 
         this.sendState();
         await sleep(await this.delay());
-        if (this.stopped) return;
+        if (this.stopped || runId !== this.runId) return;
         if (this.paused) return;
 
         let action;
         try {
-          action = await this.chooseAction(p);
+          action = await this.chooseAction(p, runId);
         } catch (err) {
           this.paused = true;
           this.lastError = { message: 'AI decision failed for ' + p.name + ': ' + err.message, playerName: p.name, playerId: p.id };
@@ -288,6 +294,7 @@ class GameSession {
           return;
         }
         if (!action) return;
+        if (runId !== this.runId) return;
 
         const ok = this.engine.playerAction(p.id, action.action, action.amount);
         if (!ok) {
@@ -298,7 +305,7 @@ class GameSession {
         }
       }
     } finally {
-      this.busy = false;
+      if (runId === this.runId) this.busy = false;
     }
   }
 
@@ -309,6 +316,18 @@ class GameSession {
 
     if (msg.type === 'start') {
       this.start(msg.settings);
+      return;
+    }
+
+    if (msg.type === 'lobby') {
+      this.runId++;
+      this.engine = null;
+      this.paused = false;
+      this.busy = false;
+      this.currentGameHands = [];
+      this.capturedHand = -1;
+      this.recorded = false;
+      this.send({ type: 'lobby' });
       return;
     }
 

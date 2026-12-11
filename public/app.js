@@ -19,6 +19,7 @@
     connected: false,
     server: null,
     started: false,
+    inLobby: true,
     pendingAction: false,
     soundEnabled: true,
     showArchetypes: false,
@@ -422,11 +423,28 @@
     if (state.started) send({ type: 'settings', settings: collectSettings() });
   }
 
+  function showLobby() {
+    state.inLobby = true;
+    state.started = false;
+    state.server = null;
+    state.pendingAction = false;
+    state.gameOverShown = false;
+    state.lastHand = null;
+    state.lastCommunity = 0;
+    state.lastPot = 0;
+    hideAllOverlays();
+    showOverlay('startOverlay');
+    $('#startStatus').textContent = state.connected ? 'CONNECTED — CHOOSE OPPONENTS' : 'CONNECTING…';
+    $('#startStatus').className = 'start-status ' + (state.connected ? 'connected' : '');
+    if (state.connected) send({ type: 'lobby' });
+  }
+
   function startGame() {
     if (!state.connected) {
       showError('Not connected to the game server yet.');
       return;
     }
+    state.inLobby = false;
     state.gameOverShown = false;
     state.lastHand = null;
     state.lastCommunity = 0;
@@ -435,12 +453,14 @@
     hideAllOverlays();
     showOverlay('startOverlay');
     $('#startStatus').textContent = 'STARTING…';
+    $('#startStatus').className = 'start-status connected';
     send({ type: 'start', settings: collectSettings() });
   }
 
   function sendHumanAction(action, amount) {
     if (state.pendingAction) return;
     if (!state.server || !state.server.isHumanTurn) return;
+    if (action === 'raise' || action === 'bet') hideOverlay('raiseOverlay');
     state.pendingAction = true;
     const ok = send({ type: 'action', action: action, amount: amount });
     if (!ok) {
@@ -577,11 +597,12 @@
       try { msg = JSON.parse(ev.data); } catch (err) { return; }
       if (msg.type === 'hello') {
         if (msg.models) populateModelSelects(msg.models);
-        $('#startStatus').textContent = 'CONNECTED';
+        $('#startStatus').textContent = state.inLobby ? 'CONNECTED — CHOOSE OPPONENTS' : 'CONNECTED';
         $('#startStatus').className = 'start-status connected';
         return;
       }
       if (msg.type === 'state') {
+        if (state.inLobby) return;
         state.server = msg.state;
         state.started = msg.state.started;
         state.pendingAction = false;
@@ -690,7 +711,7 @@
 
     $('#newGameBtn').addEventListener('click', function () {
       hideOverlay('menuOverlay');
-      startGame();
+      showLobby();
     });
     $('#rankingsBtn').addEventListener('click', function () { hideOverlay('menuOverlay'); showOverlay('rankingsOverlay'); });
     $('#helpBtn').addEventListener('click', function () { hideOverlay('menuOverlay'); showOverlay('helpOverlay'); });
@@ -748,8 +769,8 @@
     $('#rebuyBtn').addEventListener('click', function () { hideOverlay('rebuyOverlay'); send({ type: 'rebuy', accept: true }); });
     $('#declineRebuyBtn').addEventListener('click', function () { hideOverlay('rebuyOverlay'); send({ type: 'rebuy', accept: false }); });
     $('#retryAiBtn').addEventListener('click', function () { hideOverlay('errorOverlay'); send({ type: 'retry' }); });
-    $('#errorNewGameBtn').addEventListener('click', function () { hideOverlay('errorOverlay'); startGame(); });
-    $('#restartBtn').addEventListener('click', function () { hideOverlay('gameOverOverlay'); startGame(); });
+    $('#errorNewGameBtn').addEventListener('click', function () { hideOverlay('errorOverlay'); showLobby(); });
+    $('#restartBtn').addEventListener('click', function () { hideOverlay('gameOverOverlay'); showLobby(); });
 
     let pressTimer = null;
     let pressId = null;
@@ -819,7 +840,7 @@
     updateFullscreenLabel();
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js?v=12', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('sw.js?v=13', { updateViaCache: 'none' })
           .then(function (reg) { reg.update().catch(function () {}); })
           .catch(function () {});
       });
