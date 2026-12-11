@@ -108,6 +108,7 @@
     this.pendingRebuyId = null;
     this.winners = [];
     this.log = [];
+    this.handActions = [];
     this.showdownReveal = false;
     this.buttonRotatedForHand = false;
     this.lastPhase = 'idle';
@@ -233,8 +234,9 @@
   };
 
   HoldemGame.prototype.postBlind = function (p, amount) {
-    this.pay(p, amount);
+    const paid = this.pay(p, amount);
     p.hasActed = false;
+    return paid;
   };
 
   HoldemGame.prototype.startHand = function () {
@@ -307,6 +309,7 @@
 
     this.phase = 'preflop';
     this.community = [];
+    this.handActions = [];
     this.pot = 0;
     this.currentBet = 0;
     this.minRaise = this.getBigBlind();
@@ -352,10 +355,12 @@
       this.bbIndex = this.nextActiveIndex(this.sbIndex);
     }
 
-    this.postBlind(this.players[this.sbIndex], this.getSmallBlind());
-    this.postBlind(this.players[this.bbIndex], this.getBigBlind());
+    const sbPaid = this.postBlind(this.players[this.sbIndex], this.getSmallBlind());
+    const bbPaid = this.postBlind(this.players[this.bbIndex], this.getBigBlind());
     this.currentBet = this.getBigBlind();
     this.minRaise = this.getBigBlind();
+    this.handActions.push({ hand: this.handNumber + 1, street: 'preflop', type: 'blind', playerId: this.sbIndex, player: this.players[this.sbIndex].name, amount: sbPaid, pot: this.pot });
+    this.handActions.push({ hand: this.handNumber + 1, street: 'preflop', type: 'blind', playerId: this.bbIndex, player: this.players[this.bbIndex].name, amount: bbPaid, pot: this.pot });
 
     this.addLog('Hand ' + (this.handNumber + 1) + ' — blinds ' + this.getSmallBlind() + '/' + this.getBigBlind() + '.');
 
@@ -402,6 +407,8 @@
     if (!p || p.id !== playerId) return false;
 
     const toCall = Math.min(Math.max(0, this.currentBet - p.betThisRound), p.chips);
+    let recordAmount = 0;
+    let recordPaid = 0;
 
     if (action === 'fold') {
       p.folded = true;
@@ -417,6 +424,8 @@
         p.hasActed = true;
       } else {
         const paid = this.pay(p, toCall);
+        recordAmount = paid;
+        recordPaid = paid;
         p.lastAction = p.allIn ? 'All-in ' + paid : 'Call ' + paid;
         p.hasActed = true;
         this.addLog(p.name + ' ' + verb(p, 'call') + ' ' + paid + '.');
@@ -434,6 +443,8 @@
       if (raiseTo < fullMinTo && !isAllIn) return false;
 
       const paid = this.pay(p, raiseTo - p.betThisRound);
+      recordAmount = p.betThisRound;
+      recordPaid = paid;
       this.currentBet = p.betThisRound;
       const raiseSize = this.currentBet - prevBet;
       if (raiseSize >= this.minRaise) this.minRaise = raiseSize;
@@ -455,6 +466,20 @@
 
     if (action === 'fold') this.addLog(p.name + ' ' + verb(p, 'fold') + '.');
     if (action === 'check') this.addLog(p.name + ' ' + verb(p, 'check') + '.');
+
+    this.handActions.push({
+      hand: this.handNumber + 1,
+      street: this.phase,
+      type: action,
+      playerId: p.id,
+      player: p.name,
+      amount: recordAmount,
+      paid: recordPaid,
+      toCall: toCall,
+      pot: this.pot,
+      currentBet: this.currentBet,
+      allIn: p.allIn
+    });
 
     this.afterAction();
     return true;
@@ -492,14 +517,17 @@
       this.phase = 'flop';
       this.dealCommunity(3);
       this.addLog('Flop: ' + this.community.map(Poker.cardLabel).join(' '));
+      this.handActions.push({ hand: this.handNumber + 1, street: 'flop', type: 'street', cards: this.community.slice() });
     } else if (this.phase === 'flop') {
       this.phase = 'turn';
       this.dealCommunity(1);
       this.addLog('Turn: ' + this.community.map(Poker.cardLabel).join(' '));
+      this.handActions.push({ hand: this.handNumber + 1, street: 'turn', type: 'street', cards: this.community.slice() });
     } else if (this.phase === 'turn') {
       this.phase = 'river';
       this.dealCommunity(1);
       this.addLog('River: ' + this.community.map(Poker.cardLabel).join(' '));
+      this.handActions.push({ hand: this.handNumber + 1, street: 'river', type: 'street', cards: this.community.slice() });
     } else {
       return;
     }
@@ -676,6 +704,12 @@
     } else {
       this.addLog('Showdown complete.');
     }
+    this.handActions.push({
+      hand: this.handNumber + 1,
+      street: 'showdown',
+      type: 'showdown',
+      winners: this.winners.map(function (p) { return { playerId: p.id, player: p.name, amount: p.winAmount, hand: p.showdownHand ? Poker.handLabel(p.showdownHand) : null }; })
+    });
   };
 
   HoldemGame.prototype.endHandByFold = function (winner) {
@@ -691,6 +725,7 @@
     winner.stats.biggestPot = Math.max(winner.stats.biggestPot, this.pot);
     this.winners = [winner];
     this.addLog(winner.name + ' ' + verb(winner, 'win') + ' ' + this.pot + ' — everyone folded.');
+    this.handActions.push({ hand: this.handNumber + 1, street: 'showdown', type: 'foldwin', winners: [{ playerId: winner.id, player: winner.name, amount: this.pot }] });
     this.pot = 0;
   };
 

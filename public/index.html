@@ -9,10 +9,10 @@
   <meta name="apple-mobile-web-app-title" content="Hold'em">
   <meta name="theme-color" content="#070b14">
   <title>Hold'em Trainer</title>
-  <link rel="manifest" href="manifest.webmanifest?v=10">
+  <link rel="manifest" href="manifest.webmanifest?v=11">
   <link rel="icon" href="icon.svg">
   <link rel="apple-touch-icon" href="icon-180.png">
-  <link rel="stylesheet" href="styles.css?v=10">
+  <link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body>
   <div id="app">
@@ -75,6 +75,13 @@
       <div class="start-kicker">TEXAS HOLD'EM</div>
       <h2>HOLD'EM TRAINER</h2>
       <p>5 bots · 1,500 chips</p>
+      <label class="start-field">
+        <span>OPPONENT AI</span>
+        <select id="startAiSelect">
+          <option value="normal">NORMAL (LOCAL BOTS)</option>
+        </select>
+      </label>
+      <div class="start-status" id="startStatus">CONNECTING…</div>
       <button class="pixel-btn btn-call btn-wide" id="startBtn" type="button">PLAY FULL SCREEN</button>
       <button class="pixel-btn btn-wide" id="startBrowserBtn" type="button">PLAY IN BROWSER</button>
       <p class="small-note start-note">On iPhone, use Share → Add to Home Screen for a true full-screen app.</p>
@@ -111,8 +118,13 @@
       <button class="menu-item" id="rankingsBtn" type="button">HAND RANKINGS</button>
       <button class="menu-item" id="helpBtn" type="button">HOW TO PLAY</button>
       <button class="menu-item" id="fullscreenBtn" type="button">FULL SCREEN</button>
-      <a class="menu-item" id="offlineBtn" href="dist/holdem-trainer.html" download="holdem-trainer.html">DOWNLOAD OFFLINE COPY</a>
       <div class="menu-section-label">SETTINGS</div>
+      <label class="menu-field">
+        <span>OPPONENT AI</span>
+        <select id="aiModelSelect" class="ai-model-select">
+          <option value="normal">NORMAL (LOCAL BOTS)</option>
+        </select>
+      </label>
       <label class="menu-toggle">
         <span>SOUND</span>
         <input type="checkbox" id="soundToggle" checked>
@@ -136,7 +148,7 @@
       <p class="menu-hint">Raise presets are pot fractions. Tap one again to add another.</p>
       <button class="menu-item" id="personasBtn" type="button">REVEAL PLAYER PERSONAS</button>
       <button class="menu-item" id="refreshBtn" type="button">REFRESH APP / CLEAR CACHE</button>
-      <p class="build-tag">BUILD v10</p>
+      <p class="build-tag">BUILD v11</p>
       <button class="menu-item" type="button" data-close="menuOverlay">RESUME</button>
     </div>
   </div>
@@ -194,8 +206,8 @@
         <p>The minimum bet is one big blind. The minimum raise is the size of the last full bet or raise. At 10/20, the first raise must be to at least 40. If the opening bet is 60, the next raise must be to at least 120. If a player raises from 20 to 60, that raise is 40, so the next minimum raise is to 100. An all-in for less than a full raise is allowed. Home games sometimes vary, so confirm with the host.</p>
         <p><b>RAISE TO</b> means the total bet level for the round, not the extra chips. If you already have chips in, you only add the difference. Example: A bets 60. B raises to 120. B puts in 120 total (60 to call + 60 raise), and A must add 60 more to call.</p>
 
-        <h3>OFFLINE</h3>
-        <p>To play with no connection, use <b>Menu → Download Offline Copy</b> while you are online. Save the file to your phone and open it from Files whenever you want. It contains the game, styles, and fonts in one file. If you installed the app from an HTTPS address, the installed app also works offline automatically.</p>
+        <h3>CONNECTION</h3>
+        <p>This version uses a live game server. Keep a network connection while playing so the server can manage the game and any AI opponents.</p>
 
         <h3>PHONE TIP</h3>
         <p>On Android, tap <b>PLAY FULL SCREEN</b> to hide the address bar. On iPhone, Safari cannot fullscreen a normal web page, so use <b>Share → Add to Home Screen</b>; it will launch without browser chrome.</p>
@@ -227,6 +239,16 @@
     </div>
   </div>
 
+  <!-- AI / connection error -->
+  <div class="overlay center hidden" id="errorOverlay">
+    <div class="sheet center-sheet pixel-panel" role="dialog" aria-label="Game error">
+      <h2>GAME ERROR</h2>
+      <p id="errorText">The game server reported an error.</p>
+      <button class="pixel-btn btn-call btn-wide" id="retryAiBtn" type="button">RETRY</button>
+      <button class="pixel-btn btn-fold btn-wide" id="errorNewGameBtn" type="button">NEW TOURNAMENT</button>
+    </div>
+  </div>
+
   <!-- Game over -->
   <div class="overlay center hidden" id="gameOverOverlay">
     <div class="sheet tall-sheet pixel-panel summary-sheet" role="dialog" aria-label="Tournament summary">
@@ -238,10 +260,7 @@
     </div>
   </div>
 
-  <script src="poker.js?v=10"></script>
-  <script src="game.js?v=10"></script>
-  <script src="bots.js?v=10"></script>
-  <script src="audio.js?v=10"></script>
-  <script src="app.js?v=10"></script>
+  <script src="audio.js?v=11"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>

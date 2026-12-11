@@ -893,6 +893,11 @@ button {
   -webkit-appearance: none;
 }
 
+.menu-field .ai-model-select {
+  width: 172px;
+  font-size: 15px;
+}
+
 /* ── Raise sheet ─────────────────────────────────────────── */
 
 .raise-amount {
@@ -961,6 +966,49 @@ input[type="range"] {
 .start-note {
   margin-top: 12px;
   text-align: center;
+}
+
+.start-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0;
+  text-align: left;
+}
+
+.start-field span {
+  font-family: var(--font-read);
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.start-field select {
+  width: 100%;
+  min-height: 42px;
+  padding: 4px 8px;
+  border: 2px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  font-family: var(--font-read);
+  font-size: 17px;
+}
+
+.start-status {
+  margin: 4px 0 8px;
+  font-family: var(--font-read);
+  font-size: 15px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.start-status.connected {
+  color: var(--green);
+}
+
+.start-status.error {
+  color: var(--red);
 }
 
 .personas-list {

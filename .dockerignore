@@ -2,7 +2,8 @@
 .gitignore
 .DS_Store
 node_modules
+.data
+dist
 test
 README.md
 build.js
-package.json

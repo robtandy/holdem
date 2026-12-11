@@ -1,7 +1,7 @@
 {
   "name": "Hold'em Trainer",
   "short_name": "Hold'em",
-  "description": "A mobile, full-screen Texas Hold'em tournament trainer with coach hints and equity-based bots.",
+  "description": "A mobile, full-screen Texas Hold'em tournament trainer with local and OpenRouter AI opponents.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "fullscreen",

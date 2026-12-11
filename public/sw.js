@@ -1,19 +1,16 @@
 /* Minimal offline cache so "Add to Home Screen" launches without browser chrome. */
-const CACHE = 'holdem-trainer-v10';
+const CACHE = 'holdem-trainer-v11';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
-  './poker.js',
-  './game.js',
-  './bots.js',
+  './audio.js',
   './app.js',
   './manifest.webmanifest',
   './icon.svg',
   './icon-180.png',
   './icon-192.png',
   './icon-512.png',
-  './dist/holdem-trainer.html',
   './fonts/PixelifySans-Regular.ttf',
   './fonts/PixelifySans-Bold.ttf',
   './fonts/VT323-Regular.ttf'

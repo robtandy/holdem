@@ -5,15 +5,15 @@ const fs = require('fs');
 const path = require('path');
 
 const root = __dirname;
-const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+const read = (file) => fs.readFileSync(path.join(root, 'public', file), 'utf8');
 
 function fontData(file) {
-  return 'data:font/ttf;base64,' + fs.readFileSync(path.join(root, 'fonts', file)).toString('base64');
+  return 'data:font/ttf;base64,' + fs.readFileSync(path.join(root, 'public', 'fonts', file)).toString('base64');
 }
 
 let html = read('index.html');
 let css = read('styles.css');
-const js = ['poker.js', 'game.js', 'bots.js', 'audio.js', 'app.js']
+const js = ['audio.js', 'app.js']
   .map((file) => '/* ' + file + ' */\n' + read(file))
   .join('\n\n');
 
@@ -27,7 +27,7 @@ html = html
   .replace(/\s*<link rel="icon"[^>]*>\n/g, '')
   .replace(/\s*<link rel="apple-touch-icon"[^>]*>\n/g, '')
   .replace(/  <link rel="stylesheet" href="styles\.css(?:\?[^"]*)?">/, function () { return '  <style>\n' + css + '\n  </style>'; })
-  .replace(/\s*<script src="(?:poker|game|bots|audio|app)\.js(?:\?[^"]*)?"><\/script>/g, '')
+  .replace(/\s*<script src="(?:audio|app)\.js(?:\?[^"]*)?"><\/script>/g, '')
   .replace('</body>', function () { return '  <script>\n' + js + '\n  </script>\n</body>'; });
 
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });

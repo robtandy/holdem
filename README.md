@@ -3,141 +3,133 @@
 Live at **https://please-hold.fly.dev/**  
 Source at **https://github.com/robtandy/holdem**
 
-A mobile-first, full-screen Texas Hold'em tournament trainer with:
+A server-authoritative, mobile-first Texas Hold'em tournament trainer with local equity bots and optional OpenRouter decision-model opponents.
 
-- **5 equity-based bot opponents** with randomized archetypes
-- **Tournament rules**: rising blinds, rebuys, one winner
-- **Sound effects**: tiny synthesized tap, deal, and chip-bet sounds with a menu toggle
-- **Custom raise presets**: Settings lets you set two pot fractions; tap a preset repeatedly to stack it
-- **Play speed**: Fast, Normal, or Slow bot action speed in Settings
-- **Persona reveal**: Settings → Reveal Player Personas shows the current randomized bot styles in a dismissible modal
-- **Tournament summary**: final standings, chips, net, hands, pots, showdowns, rebuys, and each player's persona
-- **Pixel UI** with large, readable cards and text
-- **No dependencies** and **no network calls** at runtime
+The browser renders state and sends actions over a WebSocket. It does **not** manage the game context or call OpenRouter directly.
+
+## Features
+
+- **6-player tournament**: you plus 5 bots
+- **Normal mode**: fast local equity-based bots
+- **AI mode**: five OpenRouter Decisions models
+- **Randomized archetypes**: Calling Station, Rock/Nit, Super Nit, TAGfish, TAG, SLAG, LAG, Balanced
+- **Coach-free UI**: the table log owns the full lower panel
+- **Custom raise presets**: two pot fractions, cumulative taps
+- **Fast/Normal/Slow speed** for bot pacing
+- **Persona reveal** in Settings
+- **Tournament summary** with standings, net, hands, pots, showdowns, rebuys, and personas
+- **Persistent game histories** used by AI opponents to profile past play
+- Tiny synthesized tap/deal/bet sounds
 
 It is a practice tool, not a gambling app.
 
-## Play on your phone
+## Architecture
 
-Open the live site:
+```
+Browser (public/) ── WebSocket /ws ── Node server
+                                      ├── authoritative HoldemGame
+                                      ├── local BotBrain (normal mode)
+                                      ├── OpenRouter Decisions API (AI mode)
+                                      └── /data/history.json (Fly volume)
+```
+
+- The **Node server** owns cards, betting, stacks, bot profiles, AI prompts, action selection, and summaries.
+- The **browser** receives complete public/private state for your seat and sends only human actions/settings.
+- OpenRouter is called **server-side only**, using the Fly secret `OPENROUTER_API_KEY`.
+- AI context is never sent to the browser.
+
+## Play
+
+### Live
 
 ```
 https://please-hold.fly.dev/
 ```
 
-Or run it locally:
+Use **Share → Add to Home Screen** on iPhone, or **Install app** on Android, for full-screen play.
+
+### Local
 
 ```bash
 cd ~/github/holdem
-python3 -m http.server 8123 --bind 0.0.0.0
+npm install
+OPENROUTER_API_KEY="$(python3 -c "import json;print(json.load(open('$HOME/.pi/agent/auth.json'))['openrouter']['key'])")" npm start
 ```
 
-Find your Mac's local IP:
+Open `http://localhost:3000/`.
 
-```bash
-ipconfig getifaddr en0
-```
+> `OPENROUTER_API_KEY` is only needed for AI models. Normal mode works without it.
 
-On your phone, open:
+## OpenRouter AI opponents
 
-```
-http://YOUR-MAC-IP:8123
-```
+Settings → **Opponent AI** offers:
 
-For example:
+- **Normal (local bots)**
+- `typesafe/jev-1.14`
+- `liquid/d1.2`
+- `perplexity/pplx-decider-flash-v1.3:free`
+- `microsoft/microsoft-decision-1.1`
+- `baseten/bison-1`
 
-```
-http://192.168.4.21:8123
-```
+These are five distinct fast Decisions models from OpenRouter's decisions list, skipping aliases.
 
-Then use **Share → Add to Home Screen** in Safari (or **Install app** in Chrome on Android) for a real full-screen game.
+Each bot uses the selected model for all of its decisions. If the model call fails, the server retries up to 3 times, then sends the error to the browser. There is **no silent fallback** to local bots.
 
-> The phone and Mac must be on the same Wi-Fi network.
+### What the AI sees
 
-### Full screen / no address bar
+For each decision, the server builds a seat-specific prompt containing:
 
-The app ships the same full-screen setup as `racing-game`:
+- Hole cards, board, street, pot, current bet, stacks, blinds, button/SB/BB
+- Every player's position, status, street bet, and total hand contribution
+- Structured action history for every street of the current hand
+- Previous hands of the current tournament
+- Past completed games (summaries, personas, stats, and recent hands)
+- The bot's own archetype and behavioral tendencies
+- The exact legal action menu and chip amounts
 
-- A **start screen** with a **PLAY FULL SCREEN** button. The browser only allows fullscreen from a real tap, so this guarantees the request comes from one.
-- A web app **manifest** with `"display": "fullscreen"`.
-- A **service worker** so the installed app launches without browser chrome and works offline (when served from localhost or HTTPS).
-- On **Android Chrome/Firefox**, the fullscreen request hides the address bar. On **iPhone Safari**, the reliable way to remove the address bar is **Share → Add to Home Screen**; Safari does not allow arbitrary page elements to go fullscreen.
+Past games are clearly separated from current-game data in the prompt.
 
-If you use the standalone `dist/holdem-trainer.html` file, the fullscreen button/start screen still works, but the Home Screen install/offline cache requires the served version.
+### Legal AI actions
 
-## Offline / AirDrop version
+The model chooses one of:
 
-Build a single self-contained HTML file:
+- Fold
+- Check or call
+- Raise to minimum
+- Raise to ½ pot
+- Raise to pot
+- Raise to 2× pot
+- All-in
 
-```bash
-node build.js
-```
+All amounts are clamped to the legal minimum/maximum for that turn.
 
-That creates:
+## Game history persistence
 
-```
-dist/holdem-trainer.html
-```
+Completed tournaments are stored in `/data/history.json` on a 1 GB Fly volume. The server includes those histories in later AI prompts so bots can profile opponents. Normal mode does not use the history.
 
-The pixel fonts, styles, and scripts are all embedded, so this one file runs with no network connection.
-
-From the running app you can use **Menu → Download Offline Copy** to save it directly to your phone. Open that saved file from Files whenever you want to play offline.
-
-You can also AirDrop the file to your phone. The Home Screen install works best when served from the local server or an HTTPS address.
-
-> Service workers only run on **localhost or HTTPS**. On a plain LAN address like `http://192.168.x.x:8123`, the browser will not install the offline cache. The **Download Offline Copy** path is the reliable offline option there.
-
-## How the trainer works
-
-- You start with **1,500 chips** against **5 bots**. Each bot gets a randomly drawn archetype and jittered tendencies at the start of the tournament.
-- Three bots sit across the top; the other two flank your cards left and right.
-- Blinds start at **10/20** and rise every **8 hands**.
-- You get **2 rebuys**; each bot gets **1**.
-- Play continues until one player has all the chips, or you bust and decline a rebuy.
-
-## Controls
-
-- **FOLD** — give up the hand.
-- **CHECK / CALL** — match the current bet, or check if nothing is owed.
-- **RAISE / BET** — opens a slider with Min, two configurable pot-fraction presets, and All-in. Tap a preset again to add another (e.g. Pot twice = two pots; Min twice = two minimum raises).
-- **NEXT HAND** — continue after a hand ends.
-- **Menu** — hand rankings, rules, full screen, sound toggle, persona reveal, refresh, and restart.
-
-## Bots: what kind of AI is this?
-
-The opponents are **not small language models**. They are lightweight, equity-based agents:
-
-1. They estimate their chance of winning with a Monte Carlo simulation against random opponent hands.
-2. They compare that equity to the pot odds.
-3. Each personality has different fold/call/raise thresholds, aggression, and bluff frequency.
-
-This is much better suited to hidden-information poker than a small LLM, and it runs instantly on a phone.
-
-If you later want stronger, research-grade opponents, the established open-source options are:
-
-- **RLCard** — small CFR/RL agents, including a no-limit Hold'em environment. The ready-made model zoo is stronger for Leduc/Limit than no-limit.
-- **OpenSpiel** — DeepMind's game-playing library with poker games and CFR/RL algorithms.
-- **Slumbot** — a strong no-limit Hold'em bot available online/API, not a small local model.
-- **DeepStack / Pluribus** — strong research systems, but heavy and not practical for a phone practice app.
-
-For a beginner trainer, the equity bots are the right trade-off: fast, understandable, and good enough to punish loose play.
+The Fly deployment remains a **single 256 MB machine**, `min_machines_running = 0`, and **scale-to-zero** when idle. The volume persists while the machine is stopped.
 
 ## Deploy
 
-The Fly app is `please-hold` and the public URL is:
-
+```bash
+cd ~/github/holdem
+flyctl deploy --remote-only --ha=false
 ```
-https://please-hold.fly.dev/
-```
 
-It is a single 256 MB nginx container with `min_machines_running = 0` and `auto_stop_machines = "stop"`, so it scales to zero when idle. The static files are baked into the image — no volume, database, or object storage required.
+Required Fly setup:
 
 ```bash
-flyctl deploy --remote-only --ha=false
-flyctl scale count 1 -a please-hold
+flyctl volumes create holdem_data --region sjc --size 1 -a please-hold --yes
+python3 -c "import json;print('OPENROUTER_API_KEY='+json.load(open('$HOME/.pi/agent/auth.json'))['openrouter']['key'])" | flyctl secrets import -a please-hold
 ```
 
-> Fly app URLs use the `*.fly.dev` domain. `please-hold.fly.io` is not available as a customer subdomain; `please-hold.fly.dev` is the equivalent.
+## Controls
+
+- **FOLD** — give up the hand
+- **CHECK / CALL** — match the current bet
+- **RAISE / BET** — Min, configurable pot presets, and All-in; tap a preset again to stack it
+- **NEXT HAND** — continue after a hand
+- **Menu** — rankings, rules, full screen, sound, speed, presets, opponent AI, personas, refresh, new tournament
 
 ## Tests
 
@@ -145,35 +137,22 @@ flyctl scale count 1 -a please-hold
 npm test
 ```
 
-The test suite checks hand evaluation, wheel straights, kickers, equity sanity, side pots, uncalled bets, and full tournament simulations.
-
-## Minimum bet
-
-The minimum bet is one big blind. The minimum raise is the size of the last full bet or raise. At 10/20, the first raise must be to at least 40. If the opening bet is 60, the next minimum raise is to 120. If a player raises from 20 to 60, that raise is 40, so the next minimum raise is to 100. An all-in for less than a full raise is allowed. Home games sometimes vary, so confirm with the host.
-
-**RAISE TO** means the total bet level for the round, not the extra chips. If you already have chips in, you add only the difference. Example: A bets 60; B raises to 120. B puts in 120 total (60 to call + 60 raise), and A must add 60 more to call.
+Covers hand evaluation, kickers, equity, side pots, uncalled bets, 6-player tournament simulation, and showdown logging.
 
 ## Project layout
 
 ```
 holdem/
-  index.html          mobile UI
-  styles.css          pixel styling + responsive layout
-  poker.js            52-card deck, 7-card evaluator, Monte Carlo equity
-  game.js             tournament engine, betting, side pots, rebuys
-  bots.js             equity-based opponent personalities
-  audio.js            tiny Web Audio tap/deal/bet sounds
-  app.js              UI rendering and interaction
-  build.js            single-file offline build
-  sw.js               offline cache / install support
-  icon-*.png          Home Screen icons
-  manifest.webmanifest
-  dist/               generated standalone HTML
-  fonts/              bundled OFL pixel fonts
+  server.js           Express + WebSocket authoritative server
+  ai.js               prompt builder + OpenRouter Decisions client
+  history.js          persistent completed-game store
+  game.js             tournament engine
+  poker.js            deck, evaluator, equity
+  bots.js             local equity bots and archetypes
+  public/             browser UI, styles, sounds, PWA assets
   test/               engine tests
-  Dockerfile          nginx static image
-  nginx.conf          static-site nginx config
-  fly.toml            Fly app config
+  Dockerfile          Node static+API container
+  fly.toml            one machine, shared CPU, /data volume
 ```
 
 ## Fonts
@@ -181,4 +160,4 @@ holdem/
 - **Pixelify Sans** — headings and pixel UI text
 - **VT323** — numbers, status text, and long-form readable text
 
-Both are licensed under the SIL Open Font License. License files are in `fonts/`.
+Both are licensed under the SIL Open Font License. License files are in `public/fonts/`.

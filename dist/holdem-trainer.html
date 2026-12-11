@@ -904,6 +904,11 @@ button {
   -webkit-appearance: none;
 }
 
+.menu-field .ai-model-select {
+  width: 172px;
+  font-size: 15px;
+}
+
 /* ── Raise sheet ─────────────────────────────────────────── */
 
 .raise-amount {
@@ -972,6 +977,49 @@ input[type="range"] {
 .start-note {
   margin-top: 12px;
   text-align: center;
+}
+
+.start-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0;
+  text-align: left;
+}
+
+.start-field span {
+  font-family: var(--font-read);
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.start-field select {
+  width: 100%;
+  min-height: 42px;
+  padding: 4px 8px;
+  border: 2px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  font-family: var(--font-read);
+  font-size: 17px;
+}
+
+.start-status {
+  margin: 4px 0 8px;
+  font-family: var(--font-read);
+  font-size: 15px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.start-status.connected {
+  color: var(--green);
+}
+
+.start-status.error {
+  color: var(--red);
 }
 
 .personas-list {
@@ -1273,6 +1321,13 @@ input[type="range"] {
       <div class="start-kicker">TEXAS HOLD'EM</div>
       <h2>HOLD'EM TRAINER</h2>
       <p>5 bots · 1,500 chips</p>
+      <label class="start-field">
+        <span>OPPONENT AI</span>
+        <select id="startAiSelect">
+          <option value="normal">NORMAL (LOCAL BOTS)</option>
+        </select>
+      </label>
+      <div class="start-status" id="startStatus">CONNECTING…</div>
       <button class="pixel-btn btn-call btn-wide" id="startBtn" type="button">PLAY FULL SCREEN</button>
       <button class="pixel-btn btn-wide" id="startBrowserBtn" type="button">PLAY IN BROWSER</button>
       <p class="small-note start-note">On iPhone, use Share → Add to Home Screen for a true full-screen app.</p>
@@ -1309,8 +1364,13 @@ input[type="range"] {
       <button class="menu-item" id="rankingsBtn" type="button">HAND RANKINGS</button>
       <button class="menu-item" id="helpBtn" type="button">HOW TO PLAY</button>
       <button class="menu-item" id="fullscreenBtn" type="button">FULL SCREEN</button>
-      <a class="menu-item" id="offlineBtn" href="dist/holdem-trainer.html" download="holdem-trainer.html">DOWNLOAD OFFLINE COPY</a>
       <div class="menu-section-label">SETTINGS</div>
+      <label class="menu-field">
+        <span>OPPONENT AI</span>
+        <select id="aiModelSelect" class="ai-model-select">
+          <option value="normal">NORMAL (LOCAL BOTS)</option>
+        </select>
+      </label>
       <label class="menu-toggle">
         <span>SOUND</span>
         <input type="checkbox" id="soundToggle" checked>
@@ -1334,7 +1394,7 @@ input[type="range"] {
       <p class="menu-hint">Raise presets are pot fractions. Tap one again to add another.</p>
       <button class="menu-item" id="personasBtn" type="button">REVEAL PLAYER PERSONAS</button>
       <button class="menu-item" id="refreshBtn" type="button">REFRESH APP / CLEAR CACHE</button>
-      <p class="build-tag">BUILD v10</p>
+      <p class="build-tag">BUILD v11</p>
       <button class="menu-item" type="button" data-close="menuOverlay">RESUME</button>
     </div>
   </div>
@@ -1392,8 +1452,8 @@ input[type="range"] {
         <p>The minimum bet is one big blind. The minimum raise is the size of the last full bet or raise. At 10/20, the first raise must be to at least 40. If the opening bet is 60, the next raise must be to at least 120. If a player raises from 20 to 60, that raise is 40, so the next minimum raise is to 100. An all-in for less than a full raise is allowed. Home games sometimes vary, so confirm with the host.</p>
         <p><b>RAISE TO</b> means the total bet level for the round, not the extra chips. If you already have chips in, you only add the difference. Example: A bets 60. B raises to 120. B puts in 120 total (60 to call + 60 raise), and A must add 60 more to call.</p>
 
-        <h3>OFFLINE</h3>
-        <p>To play with no connection, use <b>Menu → Download Offline Copy</b> while you are online. Save the file to your phone and open it from Files whenever you want. It contains the game, styles, and fonts in one file. If you installed the app from an HTTPS address, the installed app also works offline automatically.</p>
+        <h3>CONNECTION</h3>
+        <p>This version uses a live game server. Keep a network connection while playing so the server can manage the game and any AI opponents.</p>
 
         <h3>PHONE TIP</h3>
         <p>On Android, tap <b>PLAY FULL SCREEN</b> to hide the address bar. On iPhone, Safari cannot fullscreen a normal web page, so use <b>Share → Add to Home Screen</b>; it will launch without browser chrome.</p>
@@ -1425,6 +1485,16 @@ input[type="range"] {
     </div>
   </div>
 
+  <!-- AI / connection error -->
+  <div class="overlay center hidden" id="errorOverlay">
+    <div class="sheet center-sheet pixel-panel" role="dialog" aria-label="Game error">
+      <h2>GAME ERROR</h2>
+      <p id="errorText">The game server reported an error.</p>
+      <button class="pixel-btn btn-call btn-wide" id="retryAiBtn" type="button">RETRY</button>
+      <button class="pixel-btn btn-fold btn-wide" id="errorNewGameBtn" type="button">NEW TOURNAMENT</button>
+    </div>
+  </div>
+
   <!-- Game over -->
   <div class="overlay center hidden" id="gameOverOverlay">
     <div class="sheet tall-sheet pixel-panel summary-sheet" role="dialog" aria-label="Tournament summary">
@@ -1436,1295 +1506,6 @@ input[type="range"] {
     </div>
   </div>
   <script>
-/* poker.js */
-/*
- * poker.js — cards, 7-card hand evaluation, and Monte Carlo equity.
- * Classic browser script + CommonJS for Node tests.
- */
-(function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.Poker = factory();
-})(typeof self !== 'undefined' ? self : this, function () {
-  'use strict';
-
-  const RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
-  const SUITS = ['♠', '♥', '♦', '♣'];
-  const SUIT_NAMES = ['spades', 'hearts', 'diamonds', 'clubs'];
-
-  const HAND_NAMES = [
-    'High card',
-    'One pair',
-    'Two pair',
-    'Three of a kind',
-    'Straight',
-    'Flush',
-    'Full house',
-    'Four of a kind',
-    'Straight flush'
-  ];
-
-  function makeDeck() {
-    const deck = [];
-    for (let r = 2; r <= 14; r++) {
-      for (let s = 0; s < 4; s++) deck.push({ r: r, s: s });
-    }
-    return deck;
-  }
-
-  function shuffle(deck) {
-    for (let i = deck.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      const tmp = deck[i];
-      deck[i] = deck[j];
-      deck[j] = tmp;
-    }
-    return deck;
-  }
-
-  function cardLabel(card) {
-    return RANKS[card.r - 2] + SUITS[card.s];
-  }
-
-  function cardName(card) {
-    return RANKS[card.r - 2] + ' of ' + SUIT_NAMES[card.s];
-  }
-
-  function isRed(card) {
-    return card.s === 1 || card.s === 2;
-  }
-
-  function cardKey(card) {
-    return card.r + ':' + card.s;
-  }
-
-  function handName(cat) {
-    return HAND_NAMES[cat] || 'High card';
-  }
-
-  const RANK_WORD = {
-    14: 'Ace', 13: 'King', 12: 'Queen', 11: 'Jack', 10: 'Ten',
-    9: 'Nine', 8: 'Eight', 7: 'Seven', 6: 'Six', 5: 'Five',
-    4: 'Four', 3: 'Three', 2: 'Two'
-  };
-  const RANK_PLURAL = {
-    14: 'Aces', 13: 'Kings', 12: 'Queens', 11: 'Jacks', 10: 'Tens',
-    9: 'Nines', 8: 'Eights', 7: 'Sevens', 6: 'Sixes', 5: 'Fives',
-    4: 'Fours', 3: 'Threes', 2: 'Twos'
-  };
-
-  function handLabel(hand) {
-    if (!hand || !hand.tie) return 'High card';
-    const t = hand.tie;
-    switch (hand.cat) {
-      case 8:
-        return t[0] === 14 ? 'Royal flush' : 'Straight flush, ' + RANK_WORD[t[0]] + ' high';
-      case 7:
-        return 'Four ' + RANK_PLURAL[t[0]];
-      case 6:
-        return RANK_PLURAL[t[0]] + ' full of ' + RANK_PLURAL[t[1]];
-      case 5:
-        return 'Flush, ' + RANK_WORD[t[0]] + ' high';
-      case 4:
-        return 'Straight, ' + RANK_WORD[t[0]] + ' high';
-      case 3:
-        return 'Three ' + RANK_PLURAL[t[0]];
-      case 2:
-        return 'Two pair, ' + RANK_PLURAL[t[0]] + ' and ' + RANK_PLURAL[t[1]];
-      case 1:
-        return 'Pair of ' + RANK_PLURAL[t[0]];
-      default:
-        return RANK_WORD[t[0]] + ' high';
-    }
-  }
-
-  /**
-   * Evaluate exactly five cards.
-   * Score is category * 15^5 + tiebreakers, so higher is better.
-   */
-  function evaluate5(cards) {
-    const ranks = cards.map(function (c) { return c.r; }).sort(function (a, b) { return b - a; });
-    const flush = cards.every(function (c) { return c.s === cards[0].s; });
-
-    const counts = new Map();
-    for (let i = 0; i < ranks.length; i++) {
-      const r = ranks[i];
-      counts.set(r, (counts.get(r) || 0) + 1);
-    }
-    const groups = Array.from(counts.entries()).sort(function (a, b) {
-      return b[1] - a[1] || b[0] - a[0];
-    });
-
-    const unique = Array.from(new Set(ranks));
-    let straightHigh = 0;
-    if (unique.length === 5) {
-      if (unique[0] - unique[4] === 4) straightHigh = unique[0];
-      else if (unique[0] === 14 && unique[1] === 5 && unique[2] === 4 && unique[3] === 3 && unique[4] === 2) {
-        straightHigh = 5; // wheel: A-2-3-4-5
-      }
-    }
-
-    let cat;
-    let tie;
-    if (flush && straightHigh) {
-      cat = 8;
-      tie = [straightHigh];
-    } else if (groups[0][1] === 4) {
-      cat = 7;
-      tie = [groups[0][0], groups[1][0]];
-    } else if (groups[0][1] === 3 && groups[1][1] === 2) {
-      cat = 6;
-      tie = [groups[0][0], groups[1][0]];
-    } else if (flush) {
-      cat = 5;
-      tie = ranks;
-    } else if (straightHigh) {
-      cat = 4;
-      tie = [straightHigh];
-    } else if (groups[0][1] === 3) {
-      cat = 3;
-      tie = [groups[0][0]].concat(
-        groups.slice(1).map(function (g) { return g[0]; }).sort(function (a, b) { return b - a; })
-      );
-    } else if (groups[0][1] === 2 && groups[1][1] === 2) {
-      const pairs = [groups[0][0], groups[1][0]].sort(function (a, b) { return b - a; });
-      const kicker = groups[2][0];
-      cat = 2;
-      tie = pairs.concat([kicker]);
-    } else if (groups[0][1] === 2) {
-      cat = 1;
-      tie = [groups[0][0]].concat(
-        groups.slice(1).map(function (g) { return g[0]; }).sort(function (a, b) { return b - a; })
-      );
-    } else {
-      cat = 0;
-      tie = ranks;
-    }
-
-    const tie5 = tie.concat(new Array(5 - tie.length).fill(0));
-    let score = cat;
-    for (let i = 0; i < 5; i++) score = score * 15 + tie5[i];
-
-    const result = { score: score, cat: cat, name: handName(cat), tie: tie5, cards: cards.slice() };
-    result.label = handLabel(result);
-    return result;
-  }
-
-  function combinations5(cards) {
-    const out = [];
-    const n = cards.length;
-    for (let a = 0; a < n - 4; a++) {
-      for (let b = a + 1; b < n - 3; b++) {
-        for (let c = b + 1; c < n - 2; c++) {
-          for (let d = c + 1; d < n - 1; d++) {
-            for (let e = d + 1; e < n; e++) {
-              out.push([cards[a], cards[b], cards[c], cards[d], cards[e]]);
-            }
-          }
-        }
-      }
-    }
-    return out;
-  }
-
-  /**
-   * Best five-card hand from 5, 6, or 7 cards.
-   * Fewer than five cards returns a harmless partial result.
-   */
-  function bestHand(cards) {
-    if (!cards || cards.length < 5) {
-      return { score: 0, cat: 0, name: 'High card', label: 'High card', tie: [0, 0, 0, 0, 0], cards: (cards || []).slice(), partial: true };
-    }
-    if (cards.length === 5) return evaluate5(cards);
-
-    let best = null;
-    const combos = combinations5(cards);
-    for (let i = 0; i < combos.length; i++) {
-      const result = evaluate5(combos[i]);
-      if (!best || result.score > best.score) best = result;
-    }
-    return best;
-  }
-
-  /**
-   * Monte Carlo equity against `opponents` random hands.
-   * Returns share of the pot (ties split), 0..1.
-   */
-  function estimateEquity(hole, board, opponents, iterations) {
-    if (!hole || hole.length !== 2) return 0.5;
-    board = board || [];
-    opponents = Math.max(0, opponents | 0);
-    iterations = iterations || 220;
-
-    if (opponents === 0) return 1;
-
-    const used = new Set();
-    hole.concat(board).forEach(function (c) { used.add(cardKey(c)); });
-    const remaining = makeDeck().filter(function (c) { return !used.has(cardKey(c)); });
-
-    const boardNeed = 5 - board.length;
-    const need = opponents * 2 + boardNeed;
-    if (need > remaining.length) return 0.5;
-
-    let equity = 0;
-    for (let it = 0; it < iterations; it++) {
-      const deck = remaining.slice();
-      // Partial Fisher-Yates: only shuffle as many cards as we need.
-      for (let i = 0; i < need; i++) {
-        const j = i + Math.floor(Math.random() * (deck.length - i));
-        const tmp = deck[i];
-        deck[i] = deck[j];
-        deck[j] = tmp;
-      }
-
-      let idx = 0;
-      const boardFull = board.concat(deck.slice(idx, idx + boardNeed));
-      idx += boardNeed;
-
-      const hero = bestHand(hole.concat(boardFull));
-      let bestOpp = -1;
-      let tiedOpp = 0;
-
-      for (let o = 0; o < opponents; o++) {
-        const oppHole = [deck[idx++], deck[idx++]];
-        const opp = bestHand(oppHole.concat(boardFull));
-        if (opp.score > bestOpp) {
-          bestOpp = opp.score;
-          tiedOpp = 1;
-        } else if (opp.score === bestOpp) {
-          tiedOpp++;
-        }
-      }
-
-      if (hero.score > bestOpp) equity += 1;
-      else if (hero.score === bestOpp) equity += 1 / (tiedOpp + 1);
-    }
-
-    return equity / iterations;
-  }
-
-  function describeHole(hole) {
-    if (!hole || hole.length !== 2) return '';
-    return hole.map(cardLabel).join(' ');
-  }
-
-  return {
-    RANKS: RANKS,
-    SUITS: SUITS,
-    makeDeck: makeDeck,
-    shuffle: shuffle,
-    cardLabel: cardLabel,
-    cardName: cardName,
-    isRed: isRed,
-    cardKey: cardKey,
-    evaluate5: evaluate5,
-    bestHand: bestHand,
-    handName: handName,
-    handLabel: handLabel,
-    estimateEquity: estimateEquity,
-    describeHole: describeHole
-  };
-});
-
-
-/* game.js */
-/*
- * game.js — mobile-friendly no-limit Texas Hold'em tournament engine.
- * No DOM dependencies. Classic browser script + CommonJS for Node tests.
- */
-(function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./poker.js'));
-  else root.HoldemGame = factory(root.Poker);
-})(typeof self !== 'undefined' ? self : this, function (Poker) {
-  'use strict';
-
-  const BLIND_LEVELS = [
-    [10, 20],
-    [15, 30],
-    [20, 40],
-    [30, 60],
-    [40, 80],
-    [50, 100],
-    [75, 150],
-    [100, 200],
-    [150, 300],
-    [200, 400],
-    [300, 600],
-    [500, 1000],
-    [750, 1500],
-    [1000, 2000]
-  ];
-
-  const DEFAULT_PLAYERS = [
-    { name: 'You', isHuman: true, style: 'balanced' },
-    { name: 'Tina', isHuman: false, style: 'tight' },
-    { name: 'Larry', isHuman: false, style: 'loose' },
-    { name: 'Alex', isHuman: false, style: 'aggressive' }
-  ];
-
-  function verb(p, base) {
-    if (p.isHuman) return base;
-    if (base === 'raise') return 'raises';
-    if (base === 'check') return 'checks';
-    if (base === 'fold') return 'folds';
-    if (base === 'call') return 'calls';
-    if (base === 'bet') return 'bets';
-    if (base === 'win') return 'wins';
-    return base + 's';
-  }
-
-  function HoldemGame(config) {
-    config = config || {};
-    this.config = {
-      startingStack: config.startingStack || 1500,
-      blindIncreaseEvery: config.blindIncreaseEvery || 8,
-      maxRebuysHuman: config.maxRebuysHuman == null ? 2 : config.maxRebuysHuman,
-      maxRebuysBot: config.maxRebuysBot == null ? 1 : config.maxRebuysBot,
-      blindLevels: config.blindLevels || BLIND_LEVELS
-    };
-
-    const playerDefs = config.players || DEFAULT_PLAYERS;
-    this.players = playerDefs.map(function (def, i) {
-      const isHuman = !!def.isHuman;
-      return {
-        id: i,
-        name: def.name || (isHuman ? 'You' : 'Bot ' + i),
-        isHuman: isHuman,
-        style: def.style || 'balanced',
-        profile: def.profile || null,
-        chips: 0,
-        buyIns: 1,
-        eliminatedHand: null,
-        stats: {
-          handsPlayed: 0,
-          handsWon: 0,
-          potsWon: 0,
-          showdowns: 0,
-          chipsWon: 0,
-          biggestPot: 0
-        },
-        rebuys: isHuman ? 2 : 1,
-        hole: [],
-        folded: false,
-        allIn: false,
-        betThisRound: 0,
-        totalBet: 0,
-        hasActed: false,
-        eliminated: false,
-        lastAction: '',
-        winAmount: 0,
-        winningHand: null,
-        showdownHand: null
-      };
-    });
-
-    this.handNumber = 0;
-    this.level = 0;
-    this.buttonIndex = Math.floor(Math.random() * this.players.length);
-    this.sbIndex = -1;
-    this.bbIndex = -1;
-    this.phase = 'idle';
-    this.community = [];
-    this.deck = [];
-    this.pot = 0;
-    this.currentBet = 0;
-    this.minRaise = 0;
-    this.actingIndex = -1;
-    this.handOver = false;
-    this.tournamentOver = false;
-    this.humanEliminated = false;
-    this.winner = null;
-    this.awaitingRebuy = false;
-    this.pendingRebuyId = null;
-    this.winners = [];
-    this.log = [];
-    this.showdownReveal = false;
-    this.buttonRotatedForHand = false;
-    this.lastPhase = 'idle';
-
-    this.players.forEach(function (p) { p.chips = 0; });
-  }
-
-  HoldemGame.prototype.start = function () {
-    const stack = this.config.startingStack;
-    this.players.forEach(function (p) {
-      p.chips = stack;
-      p.buyIns = 1;
-      p.eliminated = false;
-      p.eliminatedHand = null;
-      p.winAmount = 0;
-      p.stats = { handsPlayed: 0, handsWon: 0, potsWon: 0, showdowns: 0, chipsWon: 0, biggestPot: 0 };
-    });
-    for (let i = 0; i < this.players.length; i++) {
-      const p = this.players[i];
-      p.rebuys = p.isHuman ? this.config.maxRebuysHuman : this.config.maxRebuysBot;
-    }
-    this.handNumber = 0;
-    this.level = 0;
-    this.buttonIndex = Math.floor(Math.random() * this.players.length);
-    this.buttonRotatedForHand = false;
-    this.actingIndex = -1;
-    this.handOver = false;
-    this.tournamentOver = false;
-    this.humanEliminated = false;
-    this.winner = null;
-    this.awaitingRebuy = false;
-    this.pendingRebuyId = null;
-    this.winners = [];
-    this.log = [];
-    this.community = [];
-    this.pot = 0;
-    this.addLog('Tournament started. ' + this.players.length + ' players, ' + stack + ' chips each.');
-    this.startHand();
-  };
-
-  HoldemGame.prototype.addLog = function (text) {
-    this.log.push({ hand: this.handNumber + 1, text: text });
-    if (this.log.length > 120) this.log.shift();
-  };
-
-  HoldemGame.prototype.getSmallBlind = function () {
-    const lvl = this.config.blindLevels[Math.min(this.level, this.config.blindLevels.length - 1)];
-    return lvl[0];
-  };
-
-  HoldemGame.prototype.getBigBlind = function () {
-    const lvl = this.config.blindLevels[Math.min(this.level, this.config.blindLevels.length - 1)];
-    return lvl[1];
-  };
-
-  HoldemGame.prototype.getLevelLabel = function () {
-    return 'Level ' + (this.level + 1);
-  };
-
-  HoldemGame.prototype.getHandsUntilBlindIncrease = function () {
-    const every = this.config.blindIncreaseEvery;
-    const atMax = this.level >= this.config.blindLevels.length - 1;
-    if (atMax) return null;
-    return every - (this.handNumber % every);
-  };
-
-  HoldemGame.prototype.getHuman = function () {
-    for (let i = 0; i < this.players.length; i++) if (this.players[i].isHuman) return this.players[i];
-    return null;
-  };
-
-  HoldemGame.prototype.getActivePlayers = function () {
-    return this.players.filter(function (p) { return !p.eliminated; });
-  };
-
-  HoldemGame.prototype.getPlayersInHand = function () {
-    return this.players.filter(function (p) { return !p.eliminated && !p.folded; });
-  };
-
-  HoldemGame.prototype.getActablePlayers = function () {
-    return this.players.filter(function (p) {
-      return !p.eliminated && !p.folded && !p.allIn && p.chips > 0;
-    });
-  };
-
-  HoldemGame.prototype.getCurrentPlayer = function () {
-    if (this.actingIndex < 0) return null;
-    return this.players[this.actingIndex] || null;
-  };
-
-  HoldemGame.prototype.nextActiveIndex = function (fromIndex) {
-    const n = this.players.length;
-    for (let i = 1; i <= n; i++) {
-      const j = (fromIndex + i) % n;
-      if (!this.players[j].eliminated) return j;
-    }
-    return fromIndex;
-  };
-
-  HoldemGame.prototype.needsAction = function (p) {
-    return !!p && !p.eliminated && !p.folded && !p.allIn && p.chips > 0 &&
-      (!p.hasActed || p.betThisRound < this.currentBet);
-  };
-
-  HoldemGame.prototype.nextPlayerNeedingAction = function (fromIndex) {
-    const n = this.players.length;
-    const start = fromIndex == null ? -1 : fromIndex;
-    for (let i = 1; i <= n; i++) {
-      const j = (start + i + n) % n;
-      if (this.needsAction(this.players[j])) return j;
-    }
-    return -1;
-  };
-
-  HoldemGame.prototype.pay = function (p, amount) {
-    const paid = Math.min(Math.max(0, amount), p.chips);
-    p.chips -= paid;
-    p.betThisRound += paid;
-    p.totalBet += paid;
-    this.pot += paid;
-    if (p.chips === 0) p.allIn = true;
-    return paid;
-  };
-
-  HoldemGame.prototype.postBlind = function (p, amount) {
-    this.pay(p, amount);
-    p.hasActed = false;
-  };
-
-  HoldemGame.prototype.startHand = function () {
-    if (this.tournamentOver || this.awaitingRebuy) return;
-
-    // Rebuy busted bots automatically; pause for the human.
-    const stack = this.config.startingStack;
-    for (let i = 0; i < this.players.length; i++) {
-      const p = this.players[i];
-      if (p.eliminated || p.chips > 0) continue;
-      if (p.isHuman) {
-        if (p.rebuys > 0) {
-          this.awaitingRebuy = true;
-          this.pendingRebuyId = p.id;
-          this.phase = 'awaiting-rebuy';
-          return;
-        }
-        p.eliminated = true;
-        p.eliminatedHand = this.handNumber;
-        this.addLog(p.name + (p.isHuman ? ' are' : ' is') + ' eliminated.');
-      } else {
-        if (p.rebuys > 0) {
-          p.chips = stack;
-          p.rebuys--;
-          p.eliminated = false;
-          this.addLog(p.name + ' ' + verb(p, 'rebuy') + ' for ' + stack + '.');
-        } else {
-          p.eliminated = true;
-          this.addLog(p.name + (p.isHuman ? ' are' : ' is') + ' eliminated.');
-        }
-      }
-    }
-
-    const active = this.getActivePlayers();
-    if (active.length <= 1) {
-      this.tournamentOver = true;
-      this.handOver = true;
-      this.phase = 'gameover';
-      this.winner = active[0] || null;
-      this.addLog(this.winner ? (this.winner.isHuman ? 'You win the tournament!' : this.winner.name + ' wins the tournament!') : 'Tournament over.');
-      return;
-    }
-
-    const human = this.getHuman();
-    if (human && human.eliminated) {
-      this.tournamentOver = true;
-      this.humanEliminated = true;
-      this.phase = 'gameover';
-      this.handOver = true;
-      return;
-    }
-
-    // Blind level rises every N hands.
-    const newLevel = Math.min(
-      Math.floor(this.handNumber / this.config.blindIncreaseEvery),
-      this.config.blindLevels.length - 1
-    );
-    if (newLevel !== this.level) {
-      this.level = newLevel;
-      this.addLog('Blinds up: ' + this.getSmallBlind() + '/' + this.getBigBlind() + '.');
-    }
-
-    if (!this.buttonRotatedForHand) {
-      if (this.handNumber > 0) this.buttonIndex = this.nextActiveIndex(this.buttonIndex);
-      this.buttonRotatedForHand = true;
-    }
-    if (this.players[this.buttonIndex].eliminated) {
-      this.buttonIndex = this.nextActiveIndex(this.buttonIndex);
-    }
-
-    this.phase = 'preflop';
-    this.community = [];
-    this.pot = 0;
-    this.currentBet = 0;
-    this.minRaise = this.getBigBlind();
-    this.handOver = false;
-    this.showdownReveal = false;
-    this.winners = [];
-    this.actingIndex = -1;
-
-    for (let i = 0; i < this.players.length; i++) {
-      const p = this.players[i];
-      p.hole = [];
-      p.folded = p.eliminated;
-      p.allIn = false;
-      p.betThisRound = 0;
-      p.totalBet = 0;
-      p.hasActed = false;
-      p.lastAction = '';
-      p.winAmount = 0;
-      p.winningHand = null;
-      p.showdownHand = null;
-    }
-
-    this.deck = Poker.shuffle(Poker.makeDeck());
-
-    // Two cards each, one at a time, starting left of the button.
-    const order = [];
-    let idx = this.nextActiveIndex(this.buttonIndex);
-    for (let i = 0; i < active.length; i++) {
-      order.push(this.players[idx]);
-      idx = this.nextActiveIndex(idx);
-    }
-    for (let round = 0; round < 2; round++) {
-      for (let i = 0; i < order.length; i++) order[i].hole.push(this.deck.pop());
-    }
-    for (let i = 0; i < active.length; i++) active[i].stats.handsPlayed++;
-
-    const inHand = active;
-    if (inHand.length === 2) {
-      this.sbIndex = this.buttonIndex;
-      this.bbIndex = this.nextActiveIndex(this.sbIndex);
-    } else {
-      this.sbIndex = this.nextActiveIndex(this.buttonIndex);
-      this.bbIndex = this.nextActiveIndex(this.sbIndex);
-    }
-
-    this.postBlind(this.players[this.sbIndex], this.getSmallBlind());
-    this.postBlind(this.players[this.bbIndex], this.getBigBlind());
-    this.currentBet = this.getBigBlind();
-    this.minRaise = this.getBigBlind();
-
-    this.addLog('Hand ' + (this.handNumber + 1) + ' — blinds ' + this.getSmallBlind() + '/' + this.getBigBlind() + '.');
-
-    const next = this.nextPlayerNeedingAction(this.bbIndex);
-    if (next === -1) this.advancePhase();
-    else this.actingIndex = next;
-  };
-
-  HoldemGame.prototype.nextHand = function () {
-    if (!this.handOver || this.tournamentOver || this.awaitingRebuy) return;
-    this.handNumber++;
-    this.buttonRotatedForHand = false;
-    this.handOver = false;
-    this.phase = 'preflop';
-    this.startHand();
-  };
-
-  HoldemGame.prototype.getLegalActions = function (playerId) {
-    const p = playerId == null ? this.getCurrentPlayer() : this.players[playerId];
-    if (!p || this.actingIndex !== p.id || this.handOver) return null;
-    if (['preflop', 'flop', 'turn', 'river'].indexOf(this.phase) === -1) return null;
-
-    const toCall = Math.min(Math.max(0, this.currentBet - p.betThisRound), p.chips);
-    const maxTo = p.betThisRound + p.chips;
-    const fullMinTo = this.currentBet === 0
-      ? this.getBigBlind()
-      : this.currentBet + this.minRaise;
-    const minRaiseTo = Math.min(fullMinTo, maxTo);
-    const canRaise = maxTo > this.currentBet && p.chips > 0;
-
-    return {
-      toCall: toCall,
-      canCheck: toCall === 0,
-      canRaise: canRaise,
-      minRaiseTo: minRaiseTo,
-      maxRaiseTo: maxTo,
-      isAllInCall: toCall >= p.chips
-    };
-  };
-
-  HoldemGame.prototype.playerAction = function (playerId, action, amount) {
-    if (this.handOver || this.tournamentOver) return false;
-    const p = this.getCurrentPlayer();
-    if (!p || p.id !== playerId) return false;
-
-    const toCall = Math.min(Math.max(0, this.currentBet - p.betThisRound), p.chips);
-
-    if (action === 'fold') {
-      p.folded = true;
-      p.lastAction = 'Fold';
-      p.hasActed = true;
-    } else if (action === 'check') {
-      if (toCall > 0) return false;
-      p.lastAction = 'Check';
-      p.hasActed = true;
-    } else if (action === 'call') {
-      if (toCall <= 0) {
-        p.lastAction = 'Check';
-        p.hasActed = true;
-      } else {
-        const paid = this.pay(p, toCall);
-        p.lastAction = p.allIn ? 'All-in ' + paid : 'Call ' + paid;
-        p.hasActed = true;
-        this.addLog(p.name + ' ' + verb(p, 'call') + ' ' + paid + '.');
-      }
-    } else if (action === 'raise' || action === 'bet') {
-      const raiseTo = Math.round(Number(amount));
-      if (!isFinite(raiseTo)) return false;
-      const maxTo = p.betThisRound + p.chips;
-      if (raiseTo > maxTo) return false;
-      if (raiseTo <= this.currentBet) return false;
-
-      const prevBet = this.currentBet;
-      const fullMinTo = prevBet === 0 ? this.getBigBlind() : prevBet + this.minRaise;
-      const isAllIn = raiseTo === maxTo;
-      if (raiseTo < fullMinTo && !isAllIn) return false;
-
-      const paid = this.pay(p, raiseTo - p.betThisRound);
-      this.currentBet = p.betThisRound;
-      const raiseSize = this.currentBet - prevBet;
-      if (raiseSize >= this.minRaise) this.minRaise = raiseSize;
-      p.hasActed = true;
-      p.lastAction = p.allIn
-        ? 'All-in ' + this.currentBet
-        : (prevBet === 0 ? 'Bet ' + this.currentBet : 'Raise to ' + this.currentBet);
-
-      // A full raise re-opens the action for everyone else.
-      for (let i = 0; i < this.players.length; i++) {
-        const q = this.players[i];
-        if (q.id !== p.id && !q.folded && !q.allIn) q.hasActed = false;
-      }
-      this.addLog(p.name + ' ' + verb(p, prevBet === 0 ? 'bet' : 'raise') + (prevBet === 0 ? ' ' : ' to ') + this.currentBet + (p.allIn ? ' (all-in)' : '') + '.');
-      void paid;
-    } else {
-      return false;
-    }
-
-    if (action === 'fold') this.addLog(p.name + ' ' + verb(p, 'fold') + '.');
-    if (action === 'check') this.addLog(p.name + ' ' + verb(p, 'check') + '.');
-
-    this.afterAction();
-    return true;
-  };
-
-  HoldemGame.prototype.afterAction = function () {
-    const remaining = this.getPlayersInHand();
-    if (remaining.length === 1) {
-      this.endHandByFold(remaining[0]);
-      return;
-    }
-
-    const next = this.nextPlayerNeedingAction(this.actingIndex);
-    if (next === -1) {
-      this.advancePhase();
-    } else {
-      this.actingIndex = next;
-    }
-  };
-
-  HoldemGame.prototype.dealCommunity = function (n) {
-    for (let i = 0; i < n; i++) this.community.push(this.deck.pop());
-  };
-
-  HoldemGame.prototype.advancePhase = function () {
-    if (this.handOver) return;
-
-    if (this.phase === 'river') {
-      this.showdown();
-      return;
-    }
-
-    this.actingIndex = -1;
-    if (this.phase === 'preflop') {
-      this.phase = 'flop';
-      this.dealCommunity(3);
-      this.addLog('Flop: ' + this.community.map(Poker.cardLabel).join(' '));
-    } else if (this.phase === 'flop') {
-      this.phase = 'turn';
-      this.dealCommunity(1);
-      this.addLog('Turn: ' + this.community.map(Poker.cardLabel).join(' '));
-    } else if (this.phase === 'turn') {
-      this.phase = 'river';
-      this.dealCommunity(1);
-      this.addLog('River: ' + this.community.map(Poker.cardLabel).join(' '));
-    } else {
-      return;
-    }
-
-    this.currentBet = 0;
-    this.minRaise = this.getBigBlind();
-    for (let i = 0; i < this.players.length; i++) {
-      const p = this.players[i];
-      p.betThisRound = 0;
-      p.hasActed = false;
-    }
-
-    // If everyone is all-in (or only one player can still act), run it out.
-    const actable = this.getActablePlayers();
-    if (actable.length <= 1) {
-      this.runoutAndShowdown();
-      return;
-    }
-
-    const next = this.nextPlayerNeedingAction(this.buttonIndex);
-    if (next === -1) {
-      this.advancePhase();
-    } else {
-      this.actingIndex = next;
-    }
-  };
-
-  HoldemGame.prototype.runoutAndShowdown = function () {
-    while (this.community.length < 5) this.community.push(this.deck.pop());
-    this.addLog('Board runs out: ' + this.community.map(Poker.cardLabel).join(' '));
-    this.showdown();
-  };
-
-  HoldemGame.prototype.returnUncalledBet = function () {
-    const sorted = this.players.slice().sort(function (a, b) { return b.totalBet - a.totalBet; });
-    if (sorted.length < 2) return;
-    const max = sorted[0].totalBet;
-    const second = sorted[1].totalBet;
-    if (max > second) {
-      const p = sorted[0];
-      const excess = max - second;
-      p.totalBet -= excess;
-      p.chips += excess;
-      this.pot -= excess;
-      this.addLog('Uncalled ' + excess + ' returned to ' + p.name + '.');
-    }
-  };
-
-  HoldemGame.prototype.buildSidePots = function () {
-    const levels = [];
-    const seen = {};
-    for (let i = 0; i < this.players.length; i++) {
-      const amt = this.players[i].totalBet;
-      if (amt > 0 && !seen[amt]) {
-        seen[amt] = true;
-        levels.push(amt);
-      }
-    }
-    levels.sort(function (a, b) { return a - b; });
-
-    const pots = [];
-    let prev = 0;
-    for (let i = 0; i < levels.length; i++) {
-      const lvl = levels[i];
-      let amount = 0;
-      for (let j = 0; j < this.players.length; j++) {
-        const c = this.players[j].totalBet;
-        amount += Math.max(0, Math.min(c, lvl) - prev);
-      }
-      if (amount > 0) {
-        const eligible = this.players.filter(function (p) {
-          return !p.folded && !p.eliminated && p.totalBet >= lvl;
-        });
-        pots.push({ amount: amount, eligible: eligible, level: lvl });
-      }
-      prev = lvl;
-    }
-    return pots;
-  };
-
-  HoldemGame.prototype.seatOrderFromButton = function (p) {
-    const n = this.players.length;
-    return (p.id - this.buttonIndex + n) % n;
-  };
-
-  HoldemGame.prototype.showdown = function () {
-    if (this.handOver) return;
-    while (this.community.length < 5) this.community.push(this.deck.pop());
-
-    this.phase = 'showdown';
-    this.handOver = true;
-    this.showdownReveal = true;
-    this.actingIndex = -1;
-    this.returnUncalledBet();
-
-    for (let i = 0; i < this.players.length; i++) {
-      const p = this.players[i];
-      if (!p.folded && !p.eliminated && p.hole.length === 2) p.stats.showdowns++;
-    }
-
-    const pots = this.buildSidePots();
-    this.winners = [];
-
-    for (let i = 0; i < pots.length; i++) {
-      const pot = pots[i];
-      let eligible = pot.eligible.filter(function (p) { return !p.folded && !p.eliminated; });
-      if (eligible.length === 0) {
-        // Extremely rare safety net: award it to anyone still in the tournament
-        // rather than losing chips.
-        eligible = this.players.filter(function (p) { return !p.eliminated; });
-      }
-      if (eligible.length === 0) continue;
-
-      let bestScore = -1;
-      let winners = [];
-      for (let j = 0; j < eligible.length; j++) {
-        const p = eligible[j];
-        const hand = Poker.bestHand(p.hole.concat(this.community));
-        p.showdownHand = hand;
-        if (hand.score > bestScore) {
-          bestScore = hand.score;
-          winners = [p];
-        } else if (hand.score === bestScore) {
-          winners.push(p);
-        }
-      }
-
-      const share = Math.floor(pot.amount / winners.length);
-      let remainder = pot.amount - share * winners.length;
-      winners.sort((a, b) => this.seatOrderFromButton(a) - this.seatOrderFromButton(b));
-
-      for (let j = 0; j < winners.length; j++) {
-        const w = winners[j];
-        const amount = share + (remainder > 0 ? 1 : 0);
-        if (remainder > 0) remainder--;
-        w.chips += amount;
-        w.winAmount += amount;
-        w.stats.potsWon++;
-        w.stats.chipsWon += amount;
-        w.stats.biggestPot = Math.max(w.stats.biggestPot, amount);
-        if (this.winners.indexOf(w) === -1) this.winners.push(w);
-      }
-    }
-
-    this.pot = 0;
-    for (let i = 0; i < this.winners.length; i++) this.winners[i].stats.handsWon++;
-    if (this.winners.length) {
-      const revealed = this.players.filter(function (p) {
-        return !p.folded && !p.eliminated && p.showdownHand;
-      });
-
-      let text;
-      if (this.winners.length === 1) {
-        const w = this.winners[0];
-        text = 'Showdown: ' + (w.isHuman ? 'You win ' : w.name + ' wins ') + w.winAmount +
-          (w.showdownHand ? ' with ' + Poker.handLabel(w.showdownHand) : '') + '.';
-      } else {
-        text = 'Showdown: ' + this.winners.map(function (p) {
-          return p.name + ' +' + p.winAmount +
-            (p.showdownHand ? ' (' + Poker.handLabel(p.showdownHand) + ')' : '');
-        }).join(', ') + '.';
-      }
-
-      const losers = revealed.filter(function (p) {
-        return this.winners.indexOf(p) === -1;
-      }, this);
-      if (losers.length) {
-        text += ' ' + losers.map(function (p) {
-          return p.name + ': ' + Poker.handLabel(p.showdownHand);
-        }).join('; ') + '.';
-      }
-
-      this.addLog(text);
-    } else {
-      this.addLog('Showdown complete.');
-    }
-  };
-
-  HoldemGame.prototype.endHandByFold = function (winner) {
-    this.phase = 'showdown';
-    this.handOver = true;
-    this.actingIndex = -1;
-    this.showdownReveal = false;
-    winner.chips += this.pot;
-    winner.winAmount += this.pot;
-    winner.stats.handsWon++;
-    winner.stats.potsWon++;
-    winner.stats.chipsWon += this.pot;
-    winner.stats.biggestPot = Math.max(winner.stats.biggestPot, this.pot);
-    this.winners = [winner];
-    this.addLog(winner.name + ' ' + verb(winner, 'win') + ' ' + this.pot + ' — everyone folded.');
-    this.pot = 0;
-  };
-
-  HoldemGame.prototype.confirmRebuy = function () {
-    if (!this.awaitingRebuy || this.pendingRebuyId == null) return false;
-    const p = this.players[this.pendingRebuyId];
-    if (!p || p.rebuys <= 0) return false;
-    p.chips = this.config.startingStack;
-    p.rebuys--;
-    p.buyIns++;
-    p.eliminated = false;
-    this.addLog(p.name + ' ' + verb(p, 'rebuy') + ' for ' + this.config.startingStack + '. ' + p.rebuys + ' rebuy(s) left.');
-    this.awaitingRebuy = false;
-    this.pendingRebuyId = null;
-    this.startHand();
-    return true;
-  };
-
-  HoldemGame.prototype.declineRebuy = function () {
-    if (!this.awaitingRebuy) return;
-    const p = this.players[this.pendingRebuyId];
-    if (p) {
-      p.eliminated = true;
-      p.eliminatedHand = this.handNumber;
-      this.addLog(p.name + ' ' + verb(p, 'decline') + ' to rebuy.');
-    }
-    this.awaitingRebuy = false;
-    this.pendingRebuyId = null;
-    this.tournamentOver = true;
-    this.humanEliminated = true;
-    this.phase = 'gameover';
-    this.handOver = true;
-  };
-
-  HoldemGame.prototype.isHumanTurn = function () {
-    const p = this.getCurrentPlayer();
-    return !!p && p.isHuman && !this.handOver &&
-      ['preflop', 'flop', 'turn', 'river'].indexOf(this.phase) !== -1;
-  };
-
-  HoldemGame.prototype.getStandings = function () {
-    return this.players.slice().sort(function (a, b) {
-      if (a.eliminated !== b.eliminated) return a.eliminated ? 1 : -1;
-      if (b.chips !== a.chips) return b.chips - a.chips;
-      return (b.eliminatedHand || 0) - (a.eliminatedHand || 0);
-    });
-  };
-
-  HoldemGame.prototype.getHumanPlace = function () {
-    const stillIn = this.players.filter(function (p) { return !p.eliminated; }).length;
-    return stillIn + 1;
-  };
-
-  HoldemGame.prototype.getStackTotal = function () {
-    return this.players.reduce(function (sum, p) { return sum + p.chips; }, 0) + this.pot;
-  };
-
-  return HoldemGame;
-});
-
-
-/* bots.js */
-/*
- * bots.js — equity-based opponents with distinct personalities.
- * These are not LLMs: they simulate random opponent hands and use pot odds,
- * aggression, and a little randomness. That is much stronger at poker than
- * a small language model, and it runs instantly on a phone.
- */
-(function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./poker.js'));
-  else root.BotBrain = factory(root.Poker);
-})(typeof self !== 'undefined' ? self : this, function (Poker) {
-  'use strict';
-
-  const STYLES = {
-    station: {
-      foldEdge: -0.06,
-      callEdge: 0.01,
-      raiseEdge: 0.28,
-      aggression: 0.10,
-      bluff: 0.01,
-      betFrac: 0.45,
-      label: 'Calling station'
-    },
-    rock: {
-      foldEdge: 0.08,
-      callEdge: 0.14,
-      raiseEdge: 0.26,
-      aggression: 0.20,
-      bluff: 0.01,
-      betFrac: 0.55,
-      label: 'Rock / Nit'
-    },
-    supernit: {
-      foldEdge: 0.14,
-      callEdge: 0.19,
-      raiseEdge: 0.34,
-      aggression: 0.08,
-      bluff: 0.005,
-      betFrac: 0.60,
-      label: 'Super Nit'
-    },
-    tagfish: {
-      foldEdge: 0.05,
-      callEdge: 0.12,
-      raiseEdge: 0.22,
-      aggression: 0.35,
-      bluff: 0.04,
-      betFrac: 0.50,
-      label: 'TAGfish'
-    },
-    tag: {
-      foldEdge: 0.055,
-      callEdge: 0.10,
-      raiseEdge: 0.18,
-      aggression: 0.72,
-      bluff: 0.05,
-      betFrac: 0.65,
-      label: 'TAG'
-    },
-    slag: {
-      foldEdge: 0.02,
-      callEdge: 0.065,
-      raiseEdge: 0.15,
-      aggression: 0.80,
-      bluff: 0.10,
-      betFrac: 0.70,
-      label: 'SLAG'
-    },
-    lag: {
-      foldEdge: -0.01,
-      callEdge: 0.045,
-      raiseEdge: 0.12,
-      aggression: 0.90,
-      bluff: 0.20,
-      betFrac: 0.80,
-      label: 'LAG'
-    },
-    balanced: {
-      foldEdge: 0.03,
-      callEdge: 0.08,
-      raiseEdge: 0.17,
-      aggression: 0.50,
-      bluff: 0.07,
-      betFrac: 0.60,
-      label: 'Balanced'
-    }
-  };
-
-  // Keep old style names working for any saved/test profiles.
-  STYLES.tight = STYLES.rock;
-  STYLES.loose = STYLES.station;
-  STYLES.aggressive = STYLES.lag;
-
-  const ARCHETYPE_KEYS = ['station', 'rock', 'supernit', 'tagfish', 'tag', 'slag', 'lag', 'balanced'];
-
-  function jitter(base, amount, min, max) {
-    return Math.max(min, Math.min(max, base + (Math.random() * 2 - 1) * amount));
-  }
-
-  function randomStyle() {
-    return ARCHETYPE_KEYS[Math.floor(Math.random() * ARCHETYPE_KEYS.length)];
-  }
-
-  function randomArchetypes(count) {
-    const pool = ARCHETYPE_KEYS.slice();
-    const out = [];
-    while (out.length < count && pool.length) {
-      const index = Math.floor(Math.random() * pool.length);
-      const key = pool[index];
-      out.push(key);
-      if (out.filter(function (k) { return k === key; }).length >= 2) {
-        pool.splice(index, 1);
-      }
-    }
-    while (out.length < count) out.push(randomStyle());
-    return out;
-  }
-
-  function randomProfile(baseStyle) {
-    const key = baseStyle && STYLES[baseStyle] ? baseStyle : randomStyle();
-    const base = STYLES[key];
-    const callEdge = jitter(base.callEdge, 0.035, -0.01, 0.20);
-    const raiseEdge = Math.max(callEdge + 0.025, jitter(base.raiseEdge, 0.06, 0.05, 0.36));
-    return {
-      base: key,
-      label: base.label,
-      foldEdge: jitter(base.foldEdge, 0.03, -0.06, 0.14),
-      callEdge: callEdge,
-      raiseEdge: raiseEdge,
-      aggression: jitter(base.aggression, 0.18, 0.08, 0.95),
-      bluff: jitter(base.bluff, 0.06, 0.005, 0.32),
-      betFrac: jitter(base.betFrac, 0.12, 0.35, 1.0)
-    };
-  }
-
-  function clampRaise(game, legal, target) {
-    let t = Math.round(target);
-    const step = 5;
-    t = Math.round(t / step) * step;
-    if (t < legal.minRaiseTo) t = legal.minRaiseTo;
-    if (t > legal.maxRaiseTo) t = legal.maxRaiseTo;
-    return t;
-  }
-
-  function raiseTarget(game, style, legal) {
-    const bb = game.getBigBlind();
-    const pot = Math.max(1, game.pot);
-    let target;
-
-    if (game.community.length === 0) {
-      const current = game.currentBet;
-      if (current <= 0) target = bb * 3;
-      else if (current <= bb) target = current * 3;
-      else target = current + Math.max(bb, Math.round(current * 0.75));
-      target = Math.round(target / bb) * bb;
-    } else {
-      const current = game.currentBet;
-      target = current + Math.max(legal.minRaiseTo - current, pot * style.betFrac);
-      if (current === 0) target = pot * style.betFrac;
-    }
-
-    return clampRaise(game, legal, target);
-  }
-
-  function decide(game, p, opts) {
-    opts = opts || {};
-    const legal = game.getLegalActions(p.id);
-    if (!legal) return { action: 'check' };
-
-    const activeOpponents = game.players.filter(function (q) {
-      return q.id !== p.id && !q.folded && !q.eliminated;
-    }).length;
-
-    const iterations = opts.iterations ||
-      (game.community.length === 0 ? 150 : 210);
-
-    const equity = Poker.estimateEquity(p.hole, game.community, activeOpponents, iterations);
-    const baseline = 1 / (activeOpponents + 1);
-    const edge = equity - baseline;
-    const style = p.profile || STYLES[p.style] || STYLES.balanced;
-    const isButton = p.id === game.buttonIndex;
-    const positionBonus = isButton ? 0.02 : 0;
-
-    const toCall = legal.toCall;
-    const potOdds = toCall > 0 ? toCall / (game.pot + toCall) : 0;
-    const random = Math.random();
-
-    // Fold when the price is clearly too high and the hand is not strong.
-    if (toCall > 0) {
-      const priceTooHigh = equity + 0.02 < potOdds;
-      const handTooWeak = edge < style.foldEdge + positionBonus &&
-        equity < potOdds + 0.16;
-      if (priceTooHigh && handTooWeak) return { action: 'fold' };
-      if (equity < baseline - 0.08 && potOdds > 0.18) return { action: 'fold' };
-    }
-
-    const wantsRaise =
-      edge > style.raiseEdge + positionBonus ||
-      equity > 0.7 ||
-      (toCall === 0 && equity > 0.52 && random < style.aggression * 0.25);
-
-    const bluffing = legal.canRaise &&
-      (toCall === 0 ? random < style.bluff : random < style.bluff * 0.3);
-
-    if (legal.canRaise && (wantsRaise || bluffing)) {
-      const raiseChance = wantsRaise
-        ? Math.min(0.95, style.aggression + (edge > 0.3 ? 0.18 : 0))
-        : 1;
-      if (Math.random() < raiseChance) {
-        let target = raiseTarget(game, style, legal);
-
-        // Short-stack poker: shove instead of making a small raise.
-        const bb = game.getBigBlind();
-        const shortStacked = p.chips <= bb * 10;
-        if ((shortStacked && (equity > 0.5 || edge > 0.08)) ||
-            target >= legal.maxRaiseTo * 0.82) {
-          target = legal.maxRaiseTo;
-        }
-
-        return { action: 'raise', amount: target };
-      }
-    }
-
-    if (toCall > 0) {
-      if (legal.isAllInCall) {
-        if (equity < potOdds - 0.05 && edge < style.callEdge) return { action: 'fold' };
-      }
-      return { action: 'call' };
-    }
-
-    return { action: 'check' };
-  }
-
-  return {
-    STYLES: STYLES,
-    randomStyle: randomStyle,
-    randomArchetypes: randomArchetypes,
-    randomProfile: randomProfile,
-    decide: decide,
-    clampRaise: clampRaise
-  };
-});
-
-
 /* audio.js */
 /*
  * audio.js — tiny synthesized UI sounds.
@@ -2836,34 +1617,80 @@ input[type="range"] {
 
 
 /* app.js */
-/* app.js — mobile UI for the Hold'em trainer. */
+/* Browser client: renders server state and sends actions over WebSocket. */
 (function () {
   'use strict';
 
   const $ = function (sel) { return document.querySelector(sel); };
   const $$ = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
 
-  const BOT_NAMES = ['Tina', 'Larry', 'Alex', 'Mia', 'Sam'];
+  const RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+  const SUITS = ['♠', '♥', '♦', '♣'];
+  const SUIT_PATHS = [
+    'M12 2C12 2 4 8 4 13.5 4 16.5 6.5 19 9.5 19c1.2 0 2.3-.4 3.1-1.1-.2 2-1 3.5-2.6 4.1h6c-1.6-.6-2.4-2.1-2.6-4.1.8.7 1.9 1.1 3.1 1.1 3 0 5.5-2.5 5.5-5.5C20 8 12 2 12 2z',
+    'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z',
+    'M12 2L22 12L12 22L2 12Z',
+    'M12 2a4 4 0 0 0-2.8 6.8A4 4 0 1 0 8 16c1 0 1.9-.4 2.6-1-.1 2.1-1 3.9-2.1 4.9h7c-1.1-1-2-2.8-2.1-4.9.7.6 1.6 1 2.6 1a4 4 0 1 0-1.2-7.2A4 4 0 0 0 12 2z'
+  ];
 
   const state = {
-    game: null,
-    soundEnabled: true,
-    soundHand: -1,
-    soundBoardCount: 0,
-    botTimer: null,
-    toastTimer: null,
-    paused: false,
+    ws: null,
+    connected: false,
+    server: null,
     started: false,
-    gameOverShown: false,
+    pendingAction: false,
+    soundEnabled: true,
+    playSpeed: 'normal',
+    aiModel: 'normal',
+    models: [{ id: 'normal', name: 'Normal (local bots)' }],
+    raisePresets: [0.5, 1],
+    presetAccum: 0,
     raiseLegal: null,
     raiseValue: 0,
-    presetAccum: 0,
-    raisePresets: [0.5, 1],
-    playSpeed: 'normal'
+    gameOverShown: false,
+    lastHand: null,
+    lastCommunity: 0,
+    lastPot: 0,
+    toastTimer: null
   };
 
   let fsPending = false;
   let fullscreenHinted = false;
+
+  function fmt(n) {
+    return Math.round(Number(n) || 0).toLocaleString('en-US');
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+
+  function cardHTML(card) {
+    if (!card) return '<div class="card empty"></div>';
+    const red = card.s === 1 || card.s === 2 ? ' red' : '';
+    return '<div class="card' + red + '"><span class="rank">' + RANKS[card.r - 2] +
+      '</span><svg class="suit-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="' +
+      SUIT_PATHS[card.s] + '"></path></svg></div>';
+  }
+
+  function backHTML() {
+    return '<div class="card back"></div>';
+  }
+
+  function emptyCardsHTML() {
+    return '<div class="card empty"></div><div class="card empty"></div>';
+  }
+
+  function holeCardsHTML(p) {
+    if (p.eliminated) return emptyCardsHTML();
+    if (!p.hole || p.hole.length !== 2) {
+      if (p.folded) return emptyCardsHTML();
+      return backHTML() + backHTML();
+    }
+    return p.hole.map(cardHTML).join('');
+  }
 
   function isStandalone() {
     return !!(
@@ -2882,34 +1709,18 @@ input[type="range"] {
   }
 
   function tryFullscreen() {
-    if (document.fullscreenElement || isStandalone()) {
-      fsPending = false;
-      return true;
-    }
+    if (document.fullscreenElement || isStandalone()) { fsPending = false; return true; }
     const el = document.documentElement;
-    const req = el.requestFullscreen || el.webkitRequestFullscreen ||
-      el.mozRequestFullScreen || el.msRequestFullscreen;
-    if (!req) {
-      fsPending = false;
-      fullscreenUnavailable();
-      return false;
-    }
+    const req = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+    if (!req) { fsPending = false; fullscreenUnavailable(); return false; }
     try {
       const result = req.call(el);
       if (result && result.then) {
         result.then(function () {
           fsPending = false;
-          try {
-            if (screen.orientation && screen.orientation.lock) {
-              screen.orientation.lock('portrait').catch(function () {});
-            }
-          } catch (err) { void err; }
-        }).catch(function () {
-          fsPending = true;
-        });
-      } else {
-        fsPending = false;
-      }
+          try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('portrait').catch(function () {}); } catch (err) { void err; }
+        }).catch(function () { fsPending = true; });
+      } else fsPending = false;
       return true;
     } catch (err) {
       fsPending = true;
@@ -2925,11 +1736,8 @@ input[type="range"] {
 
   function toggleFullscreen() {
     if (document.fullscreenElement) {
-      const exit = document.exitFullscreen || document.webkitExitFullscreen ||
-        document.mozCancelFullScreen || document.msExitFullscreen;
-      if (exit) {
-        try { exit.call(document); } catch (err) { void err; }
-      }
+      const exit = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
+      if (exit) { try { exit.call(document); } catch (err) { void err; } }
       return;
     }
     goFullscreen();
@@ -2937,457 +1745,340 @@ input[type="range"] {
 
   function updateFullscreenLabel() {
     const btn = $('#fullscreenBtn');
-    if (!btn) return;
-    btn.textContent = document.fullscreenElement ? 'EXIT FULL SCREEN' : 'FULL SCREEN';
+    if (btn) btn.textContent = document.fullscreenElement ? 'EXIT FULL SCREEN' : 'FULL SCREEN';
   }
 
-  function beginPlay(requestFullscreen) {
-    Sound.init();
-    if (requestFullscreen) goFullscreen();
-    else fsPending = false;
-    state.started = true;
-    state.paused = false;
-    hideOverlay('startOverlay');
-    render();
+  function showOverlay(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    hideToast();
+    el.classList.remove('hidden');
   }
 
-  function fmt(n) {
-    return Math.round(Number(n) || 0).toLocaleString('en-US');
+  function hideOverlay(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.add('hidden');
   }
 
-  function pct(x) {
-    return Math.round((Number(x) || 0) * 100) + '%';
+  function hideAllOverlays() {
+    $$('.overlay').forEach(function (el) { el.classList.add('hidden'); });
   }
 
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, function (ch) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
-    });
+  function hideToast() {
+    const el = $('#toast');
+    if (!el) return;
+    el.classList.remove('show');
+    clearTimeout(state.toastTimer);
   }
 
-  const SUIT_PATHS = [
-    'M12 2C12 2 4 8 4 13.5 4 16.5 6.5 19 9.5 19c1.2 0 2.3-.4 3.1-1.1-.2 2-1 3.5-2.6 4.1h6c-1.6-.6-2.4-2.1-2.6-4.1.8.7 1.9 1.1 3.1 1.1 3 0 5.5-2.5 5.5-5.5C20 8 12 2 12 2z',
-    'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z',
-    'M12 2L22 12L12 22L2 12Z',
-    'M12 2a4 4 0 0 0-2.8 6.8A4 4 0 1 0 8 16c1 0 1.9-.4 2.6-1-.1 2.1-1 3.9-2.1 4.9h7c-1.1-1-2-2.8-2.1-4.9.7.6 1.6 1 2.6 1a4 4 0 1 0-1.2-7.2A4 4 0 0 0 12 2z'
-  ];
-
-  function suitSVG(suit) {
-    return '<svg class="suit-icon" viewBox="0 0 24 24" aria-hidden="true">' +
-      '<path d="' + SUIT_PATHS[suit] + '"></path></svg>';
+  function toast(message) {
+    const el = $('#toast');
+    if (!el) return;
+    el.textContent = message;
+    el.classList.add('show');
+    clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(function () { el.classList.remove('show'); }, 1800);
   }
 
-  function cardHTML(card) {
-    if (!card) return '<div class="card empty"></div>';
-    const red = Poker.isRed(card) ? ' red' : '';
-    return '<div class="card' + red + '"><span class="rank">' +
-      Poker.RANKS[card.r - 2] + '</span>' + suitSVG(card.s) + '</div>';
-  }
-
-  function backHTML() {
-    return '<div class="card back"></div>';
-  }
-
-  function emptyCardsHTML() {
-    return '<div class="card empty"></div><div class="card empty"></div>';
-  }
-
-  function holeCardsHTML(p, game) {
-    if (p.eliminated) return emptyCardsHTML();
-    if (!p.hole || p.hole.length === 0) return emptyCardsHTML();
-    if (p.folded) {
-      if (p.isHuman) return p.hole.map(cardHTML).join('');
-      return emptyCardsHTML();
-    }
-    const reveal = p.isHuman || (game.showdownReveal && !p.folded);
-    if (reveal) return p.hole.map(cardHTML).join('');
-    return backHTML() + backHTML();
-  }
-
-  function renderTopbar() {
-    const game = state.game;
-    const active = game.players.filter(function (p) { return !p.eliminated; }).length;
-    const until = game.getHandsUntilBlindIncrease();
-    $('#levelInfo').textContent = String(game.level + 1);
-    $('#blindInfo').textContent = fmt(game.getSmallBlind()) + '/' + fmt(game.getBigBlind());
-    $('#potValue').textContent = fmt(game.pot);
-    $('#handInfo').textContent = 'HAND ' + (game.handNumber + 1) + ' · ' + active + ' LEFT' +
-      (until ? ' · UP IN ' + until : ' · MAX BLINDS');
+  function showError(message) {
+    $('#errorText').textContent = message || 'The game server reported an error.';
+    showOverlay('errorOverlay');
   }
 
   function phaseName(phase) {
     return {
-      preflop: 'PREFLOP',
-      flop: 'FLOP',
-      turn: 'TURN',
-      river: 'RIVER',
-      showdown: 'SHOWDOWN',
-      'awaiting-rebuy': 'REBUY',
-      gameover: 'OVER'
+      preflop: 'PREFLOP', flop: 'FLOP', turn: 'TURN', river: 'RIVER',
+      showdown: 'SHOWDOWN', 'awaiting-rebuy': 'REBUY', gameover: 'OVER'
     }[phase] || 'WAITING';
   }
 
-  function renderBoard() {
-    const game = state.game;
-    $('#phaseLabel').textContent = phaseName(game.phase);
-    $('#potLine').textContent = 'POT ' + fmt(game.pot);
-    $('#potValue').textContent = fmt(game.pot);
-    let html = '';
-    for (let i = 0; i < 5; i++) html += cardHTML(game.community[i]);
-    $('#board').innerHTML = html;
-  }
-
-  function actionText(p, game) {
-    if (!state.started) return p.isHuman ? 'READY' : '';
+  function actionText(p, s) {
+    if (!s.started) return p.isHuman ? 'READY' : '';
     if (p.eliminated) return 'OUT';
-    if (game.handOver && p.winAmount > 0) return '+' + fmt(p.winAmount) + ' WON';
-    if (game.handOver && game.showdownReveal && !p.folded && !p.eliminated) return 'SHOWDOWN';
-    if (game.actingIndex === p.id && !game.handOver) return p.isHuman ? 'YOUR TURN' : 'THINKING';
+    if (s.handOver && p.winAmount > 0) return '+' + fmt(p.winAmount) + ' WON';
+    if (s.handOver && s.showdownReveal && !p.folded && !p.eliminated) return 'SHOWDOWN';
+    if (s.actingIndex === p.id && !s.handOver) return p.isHuman ? 'YOUR TURN' : 'THINKING';
     if (p.folded) return 'FOLD';
     if (p.allIn) return 'ALL IN';
     if (p.lastAction) return p.lastAction;
     return '';
   }
 
-  function botHTML(p, game) {
-    let cls = 'bot';
-    if (p.eliminated) cls += ' is-eliminated';
-    else if (p.folded) cls += ' is-folded';
-    if (state.started && game.actingIndex === p.id && !game.handOver) cls += ' is-turn';
-    if (game.winners.indexOf(p) !== -1 && game.handOver) cls += ' is-winner';
-
+  function playerInnerHTML(p, s) {
     let badges = '';
-    if (game.buttonIndex === p.id && game.phase !== 'gameover' && game.phase !== 'idle') {
-      badges += '<span class="badge dealer">D</span>';
-    }
-    if (game.phase === 'preflop' && game.sbIndex === p.id) badges += '<span class="badge">SB</span>';
-    else if (game.phase === 'preflop' && game.bbIndex === p.id) badges += '<span class="badge">BB</span>';
+    if (s.buttonIndex === p.id && s.phase !== 'gameover') badges += '<span class="badge dealer">D</span>';
+    if (s.phase === 'preflop' && s.sbIndex === p.id) badges += '<span class="badge">SB</span>';
+    else if (s.phase === 'preflop' && s.bbIndex === p.id) badges += '<span class="badge">BB</span>';
 
-    const bet = p.betThisRound > 0
-      ? '<span class="bot-bet">' + fmt(p.betThisRound) + '</span>'
-      : '<span class="bot-bet"></span>';
-
-    return '<div class="' + cls + '">' +
-      '<div class="bot-head"><span class="bot-name">' + escapeHtml(p.name) + '</span></div>' +
+    const bet = p.betThisRound > 0 ? '<span class="bot-bet">' + fmt(p.betThisRound) + '</span>' : '<span class="bot-bet"></span>';
+    return '<div class="bot-head"><span class="bot-name">' + escapeHtml(p.name) + '</span></div>' +
       '<div class="bot-sub"><span class="bot-badges">' + badges + '</span>' +
       '<span class="bot-stack">' + fmt(p.chips) + '</span></div>' +
-      '<div class="bot-cards">' + holeCardsHTML(p, game) + '</div>' +
-      '<div class="bot-foot"><span class="bot-action">' + escapeHtml(actionText(p, game)) + '</span>' +
-      bet + '</div></div>';
+      '<div class="bot-cards">' + holeCardsHTML(p) + '</div>' +
+      '<div class="bot-foot"><span class="bot-action">' + escapeHtml(actionText(p, s)) + '</span>' + bet + '</div>';
   }
 
-  function renderOpponents() {
-    const game = state.game;
-    const bots = game.players.filter(function (p) { return !p.isHuman; });
-
-    // Clockwise ring:
-    // bottom-centre = You, bottom-left = bot[0], top-left = bot[1],
-    // top-centre = bot[2], top-right = bot[3], bottom-right = bot[4].
-    const topBots = bots.length >= 5
-      ? [bots[1], bots[2], bots[3]]
-      : bots.slice(0, 3);
-    const left = bots[0];
-    const right = bots[4];
-
-    $('#opponents').innerHTML = topBots.map(function (p) {
-      return p ? botHTML(p, game) : '';
-    }).join('');
-
-    $('#leftBot').innerHTML = left ? botHTML(left, game) : '';
-    $('#rightBot').innerHTML = right ? botHTML(right, game) : '';
-  }
-
-  function renderHuman() {
-    const game = state.game;
-    const p = game.getHuman();
-    const panel = $('#humanPanel');
-    if (!p) {
-      panel.innerHTML = '';
-      return;
-    }
-
-    let cls = 'human-panel pixel-panel';
+  function playerClass(p, s, base) {
+    let cls = base;
     if (p.eliminated) cls += ' is-eliminated';
     else if (p.folded) cls += ' is-folded';
-    if (state.started && game.actingIndex === p.id && !game.handOver) cls += ' is-turn';
-    if (game.winners.indexOf(p) !== -1 && game.handOver) cls += ' is-winner';
-    panel.className = cls;
-
-    let badges = '';
-    if (game.buttonIndex === p.id && game.phase !== 'gameover' && game.phase !== 'idle') {
-      badges += '<span class="badge dealer">D</span>';
-    }
-    if (game.phase === 'preflop' && game.sbIndex === p.id) badges += '<span class="badge">SB</span>';
-    else if (game.phase === 'preflop' && game.bbIndex === p.id) badges += '<span class="badge">BB</span>';
-
-    const bet = p.betThisRound > 0
-      ? '<span class="bot-bet">' + fmt(p.betThisRound) + '</span>'
-      : '<span class="bot-bet"></span>';
-
-    panel.innerHTML =
-      '<div class="bot-head"><span class="bot-name">YOU</span></div>' +
-      '<div class="bot-sub"><span class="human-badges">' + badges + '</span>' +
-      '<span class="bot-stack">' + fmt(p.chips) + '</span></div>' +
-      '<div class="bot-cards">' + holeCardsHTML(p, game) + '</div>' +
-      '<div class="bot-foot"><span class="bot-action">' + escapeHtml(actionText(p, game)) + '</span>' +
-      bet + '</div>';
+    if (s.actingIndex === p.id && !s.handOver) cls += ' is-turn';
+    if (s.winners.indexOf(p.id) !== -1 && s.handOver) cls += ' is-winner';
+    return cls;
   }
 
-  function personaLabel(profile) {
-    if (!profile) return 'Unknown';
-    if (profile.label) return profile.label;
-    const tight = profile.foldEdge > 0.04;
-    const loose = profile.foldEdge < 0.0;
-    const aggressive = profile.aggression >= 0.6;
-    if (tight && aggressive) return 'Tight-aggressive';
-    if (tight) return 'Tight';
-    if (loose && aggressive) return 'Loose-aggressive';
-    if (loose) return 'Loose';
-    if (aggressive) return 'Aggressive';
-    return 'Balanced';
+  function renderTopbar() {
+    const s = state.server;
+    $('#levelInfo').textContent = String(s.level);
+    $('#blindInfo').textContent = fmt(s.blinds.sb) + '/' + fmt(s.blinds.bb);
+    $('#potValue').textContent = fmt(s.pot);
+    $('#handInfo').textContent = 'HAND ' + s.handNumber + ' · ' + s.playersLeft + ' LEFT';
   }
 
-  function personaDescription(profile) {
-    if (!profile) return 'No profile available.';
-    const bits = [];
-    if (profile.foldEdge > 0.04) bits.push('plays fewer hands');
-    else if (profile.foldEdge < 0.0) bits.push('plays lots of hands');
-    else bits.push('plays a balanced range');
-
-    if (profile.aggression >= 0.65) bits.push('raises often');
-    else if (profile.aggression <= 0.35) bits.push('rarely raises');
-    else bits.push('raises sometimes');
-
-    if (profile.bluff >= 0.14) bits.push('bluffs often');
-    else if (profile.bluff >= 0.05) bits.push('bluffs occasionally');
-    else bits.push('rarely bluffs');
-
-    return bits.join(' · ');
+  function renderBoard() {
+    const s = state.server;
+    $('#phaseLabel').textContent = phaseName(s.phase);
+    $('#potLine').textContent = 'POT ' + fmt(s.pot);
+    let html = '';
+    for (let i = 0; i < 5; i++) html += cardHTML(s.community[i]);
+    $('#board').innerHTML = html;
   }
 
-  function showPersonas() {
-    const game = state.game;
-    if (!game) return;
-    const list = game.players.map(function (p) {
-      if (p.isHuman) {
-        return '<div class="persona-row"><div class="persona-top">' +
-          '<span class="persona-name">' + escapeHtml(p.name) + '</span>' +
-          '<span class="persona-tag">Human</span></div>' +
-          '<div class="persona-desc">You choose your own actions.</div></div>';
-      }
-      const profile = p.profile;
-      return '<div class="persona-row"><div class="persona-top">' +
-        '<span class="persona-name">' + escapeHtml(p.name) + '</span>' +
-        '<span class="persona-tag">' + escapeHtml(personaLabel(profile)) + '</span></div>' +
-        '<div class="persona-desc">' + escapeHtml(personaDescription(profile)) + '</div></div>';
+  function renderPlayers() {
+    const s = state.server;
+    const byId = {};
+    s.players.forEach(function (p) { byId[p.id] = p; });
+
+    const topIds = [2, 3, 4];
+    const leftId = 1;
+    const rightId = 5;
+    $('#opponents').innerHTML = topIds.map(function (id) {
+      const p = byId[id];
+      if (!p) return '';
+      return '<div class="' + playerClass(p, s, 'bot') + '">' + playerInnerHTML(p, s) + '</div>';
     }).join('');
-    $('#personasList').innerHTML = list;
+
+    const left = byId[leftId];
+    const right = byId[rightId];
+    $('#leftBot').innerHTML = left ? '<div class="' + playerClass(left, s, 'bot') + '">' + playerInnerHTML(left, s) + '</div>' : '';
+    $('#rightBot').innerHTML = right ? '<div class="' + playerClass(right, s, 'bot') + '">' + playerInnerHTML(right, s) + '</div>' : '';
+
+    const human = byId[0];
+    const panel = $('#humanPanel');
+    if (human) {
+      panel.className = playerClass(human, s, 'human-panel pixel-panel');
+      panel.innerHTML = playerInnerHTML(human, s);
+    }
   }
 
   function renderControls() {
-    const game = state.game;
-    const human = game.getHuman();
-    const isTurn = state.started && game.isHumanTurn();
-    const legal = isTurn ? game.getLegalActions(human.id) : null;
+    const s = state.server;
+    const isTurn = !!s.isHumanTurn && !state.pendingAction;
+    const legal = isTurn ? s.legalActions : null;
+    const showNext = s.handOver && !s.tournamentOver && !s.awaitingRebuy;
 
-    const showNext = game.handOver && !game.tournamentOver && !game.awaitingRebuy;
-    $('#actionRow').classList.toggle('hidden', game.handOver || game.awaitingRebuy || game.tournamentOver);
+    $('#actionRow').classList.toggle('hidden', s.handOver || s.awaitingRebuy || s.tournamentOver);
     $('#nextBtn').classList.toggle('hidden', !showNext);
 
     const foldBtn = $('#foldBtn');
     const callBtn = $('#callBtn');
     const raiseBtn = $('#raiseBtn');
-
     foldBtn.disabled = !isTurn;
     callBtn.disabled = !isTurn;
     raiseBtn.disabled = !isTurn || !legal || !legal.canRaise;
 
     if (legal) {
       callBtn.textContent = legal.toCall === 0 ? 'CHECK' : 'CALL ' + fmt(legal.toCall);
-      raiseBtn.textContent = game.currentBet === 0 ? 'BET' : 'RAISE';
+      raiseBtn.textContent = s.currentBet === 0 ? 'BET' : 'RAISE';
     } else {
       callBtn.textContent = 'CHECK';
-      raiseBtn.textContent = game.currentBet === 0 ? 'BET' : 'RAISE';
+      raiseBtn.textContent = s.currentBet === 0 ? 'BET' : 'RAISE';
     }
   }
 
-  function maybePlayDeal(game) {
-    if (!state.started) return;
-    const handChanged = game.handNumber !== state.soundHand;
-    const boardGrew = game.community.length > state.soundBoardCount;
-    if (!handChanged && !boardGrew) return;
-    if (!state.soundEnabled) {
-      state.soundHand = game.handNumber;
-      state.soundBoardCount = game.community.length;
-      return;
-    }
-    if (!Sound.ready()) return;
-    state.soundHand = game.handNumber;
-    state.soundBoardCount = game.community.length;
-    Sound.deal();
-  }
-
-  function render() {
-    if (!state.game) return;
-    renderTopbar();
-    renderBoard();
-    renderOpponents();
-    renderHuman();
-    renderControls();
-    maybePlayDeal(state.game);
+  function renderLog() {
+    const s = state.server;
     const logPanel = $('.log-panel');
-    const wasNearBottom = !logPanel ||
-      (logPanel.scrollHeight - logPanel.scrollTop - logPanel.clientHeight < 28);
-    const entries = state.game.log;
-    $('#logLine').innerHTML = entries.length
-      ? entries.map(function (entry) {
+    const wasNearBottom = !logPanel || (logPanel.scrollHeight - logPanel.scrollTop - logPanel.clientHeight < 28);
+    $('#logLine').innerHTML = s.log.length
+      ? s.log.map(function (entry) {
           return '<div class="log-entry"><span>#' + entry.hand + '</span> ' + escapeHtml(entry.text) + '</div>';
         }).join('')
       : 'Ready.';
     if (logPanel && wasNearBottom) logPanel.scrollTop = logPanel.scrollHeight;
-    maybeShowRebuy();
-    maybeShowGameOver();
-    scheduleBot();
   }
 
-  function maybeShowRebuy() {
-    const game = state.game;
-    if (!game.awaitingRebuy) {
-      hideOverlay('rebuyOverlay');
-      return;
+  function renderSummary() {
+    const s = state.server;
+    const summary = s.summary;
+    if (!summary) return;
+    let title = 'Tournament over';
+    let text = '';
+    if (summary.humanWon) {
+      title = 'You win!';
+      text = 'You took every chip. Nicely played.';
+    } else if (summary.humanEliminated) {
+      const p = summary.humanPlace;
+      const suffix = p === 1 ? 'st' : p === 2 ? 'nd' : p === 3 ? 'rd' : 'th';
+      title = 'You’re out';
+      text = 'You finished ' + p + suffix + '.';
+    } else if (summary.winnerName) {
+      title = summary.winnerName + ' wins';
+      text = 'The tournament is over.';
     }
-    const human = game.getHuman();
-    const left = human ? human.rebuys : 0;
-    $('#rebuyText').textContent = 'Rebuy for ' + fmt(game.config.startingStack) + ' chips? ' +
-      left + ' rebuy' + (left === 1 ? '' : 's') + ' left.';
-    showOverlay('rebuyOverlay');
-  }
-
-  function renderSummary(game) {
-    const standings = game.getStandings();
-    const buyIn = game.config.startingStack;
-
-    $('#summaryList').innerHTML = standings.map(function (p, index) {
-      const buyIns = p.buyIns || 1;
-      const net = p.chips - buyIns * buyIn;
-      const persona = p.isHuman ? 'Human' : (p.profile && p.profile.label ? p.profile.label : '—');
-      const netClass = net > 0 ? 'positive' : net < 0 ? 'negative' : '';
-      const netText = (net > 0 ? '+' : '') + fmt(net);
-      const place = index + 1;
-
-      return '<div class="summary-row' + (place === 1 ? ' is-winner' : '') + '">' +
-        '<div class="summary-top">' +
-          '<span class="summary-place">#' + place + '</span>' +
-          '<span class="summary-name">' + escapeHtml(p.name) + '</span>' +
-          '<span class="summary-persona">' + escapeHtml(persona) + '</span>' +
-        '</div>' +
+    $('#gameOverTitle').textContent = title;
+    $('#gameOverText').textContent = text;
+    $('#summaryList').innerHTML = summary.rows.map(function (p) {
+      const netClass = p.net > 0 ? 'positive' : p.net < 0 ? 'negative' : '';
+      return '<div class="summary-row' + (p.place === 1 ? ' is-winner' : '') + '">' +
+        '<div class="summary-top"><span class="summary-place">#' + p.place + '</span>' +
+        '<span class="summary-name">' + escapeHtml(p.name) + '</span>' +
+        '<span class="summary-persona">' + escapeHtml(p.persona) + '</span></div>' +
         '<div class="summary-stats">' +
           '<span>CHIPS <b>' + fmt(p.chips) + '</b></span>' +
-          '<span>NET <b class="' + netClass + '">' + netText + '</b></span>' +
+          '<span>NET <b class="' + netClass + '">' + (p.net > 0 ? '+' : '') + fmt(p.net) + '</b></span>' +
           '<span>HANDS <b>' + p.stats.handsPlayed + '</b></span>' +
           '<span>POTS <b>' + p.stats.potsWon + '</b></span>' +
           '<span>SHOWDOWNS <b>' + p.stats.showdowns + '</b></span>' +
-          '<span>REBUYS <b>' + Math.max(0, buyIns - 1) + '</b></span>' +
-        '</div>' +
-      '</div>';
+          '<span>REBUYS <b>' + Math.max(0, p.buyIns - 1) + '</b></span>' +
+        '</div></div>';
     }).join('');
   }
 
   function maybeShowGameOver() {
-    const game = state.game;
-    if (!game.tournamentOver) {
+    const s = state.server;
+    if (!s.tournamentOver) {
       hideOverlay('gameOverOverlay');
       return;
     }
     if (state.gameOverShown) return;
     state.gameOverShown = true;
     hideOverlay('rebuyOverlay');
-
-    const human = game.getHuman();
-    const standings = game.getStandings();
-    const humanPlace = standings.findIndex(function (p) { return p.isHuman; }) + 1;
-    let title = 'Tournament over';
-    let text = '';
-
-    if (game.winner && game.winner.isHuman) {
-      title = 'You win!';
-      text = 'You took every chip. Nicely played.';
-    } else if (game.humanEliminated || (human && human.eliminated)) {
-      title = 'You’re out';
-      const place = humanPlace || game.getHumanPlace();
-      const suffix = place === 1 ? 'st' : place === 2 ? 'nd' : place === 3 ? 'rd' : 'th';
-      text = 'You finished ' + place + suffix + '.';
-    } else if (game.winner) {
-      title = game.winner.name + ' wins';
-      text = 'The tournament is over.';
-    }
-
-    $('#gameOverTitle').textContent = title;
-    $('#gameOverText').textContent = text;
-    renderSummary(game);
+    renderSummary();
     showOverlay('gameOverOverlay');
   }
 
-  function botDelay() {
-    if (state.playSpeed === 'fast') return 160 + Math.random() * 120;
-    if (state.playSpeed === 'slow') return 1200 + Math.random() * 700;
-    return 620 + Math.random() * 520;
-  }
-
-  function scheduleBot() {
-    clearTimeout(state.botTimer);
-    state.botTimer = null;
-
-    const game = state.game;
-    if (!game || !state.started || state.paused) return;
-    if (game.tournamentOver || game.awaitingRebuy || game.handOver) return;
-    if (['preflop', 'flop', 'turn', 'river'].indexOf(game.phase) === -1) return;
-
-    const p = game.getCurrentPlayer();
-    if (!p || p.isHuman) return;
-
-    state.botTimer = setTimeout(function () {
-      state.botTimer = null;
-      const g = state.game;
-      if (!g || g.tournamentOver || g.awaitingRebuy || g.handOver) return;
-      const cp = g.getCurrentPlayer();
-      if (!cp || cp.isHuman) return;
-
-      let action;
-      try {
-        action = BotBrain.decide(g, cp, { iterations: g.community.length === 0 ? 150 : 200 });
-      } catch (err) {
-        console.error('Bot error', err);
-        action = { action: 'check' };
-      }
-
-      const ok = g.playerAction(cp.id, action.action, action.amount);
-      if (ok && (action.action === 'call' || action.action === 'raise' || action.action === 'bet')) {
-        Sound.bet();
-      }
-      if (!ok) {
-        const legal = g.getLegalActions(cp.id);
-        if (legal) {
-          if (legal.canCheck) g.playerAction(cp.id, 'check');
-          else g.playerAction(cp.id, 'fold');
-        }
-      }
-      render();
-    }, botDelay());
-  }
-
-  function humanAction(action, amount) {
-    const game = state.game;
-    if (!game || !state.started || !game.isHumanTurn()) return;
-    const human = game.getHuman();
-    const ok = game.playerAction(human.id, action, amount);
-    if (!ok) {
-      toast('That action is not legal.');
+  function maybeShowRebuy() {
+    const s = state.server;
+    if (!s.awaitingRebuy) {
+      hideOverlay('rebuyOverlay');
       return;
     }
-    if (action === 'call' || action === 'raise' || action === 'bet') Sound.bet();
-    hideOverlay('raiseOverlay');
-    render();
+    const human = s.players[0];
+    const left = human ? human.rebuys : 0;
+    $('#rebuyText').textContent = 'Rebuy for 1,500 chips? ' + left + ' rebuy' + (left === 1 ? '' : 's') + ' left.';
+    showOverlay('rebuyOverlay');
+  }
+
+  function maybePlaySounds() {
+    const s = state.server;
+    if (!s.started) return;
+    const handChanged = state.lastHand !== s.handNumber;
+    const boardGrew = s.community.length > state.lastCommunity;
+    const potGrew = s.handNumber === state.lastHand && s.pot > state.lastPot;
+    state.lastHand = s.handNumber;
+    state.lastCommunity = s.community.length;
+    state.lastPot = s.pot;
+    if (!state.soundEnabled) return;
+    if (handChanged || boardGrew) Sound.deal();
+    else if (potGrew) Sound.bet();
+  }
+
+  function render() {
+    const s = state.server;
+    if (!s) return;
+    renderTopbar();
+    renderBoard();
+    renderPlayers();
+    renderControls();
+    renderLog();
+    maybeShowRebuy();
+    maybeShowGameOver();
+    maybePlaySounds();
+    if (s.started) hideOverlay('startOverlay');
+  }
+
+  function send(obj) {
+    if (!state.ws || state.ws.readyState !== 1) {
+      showError('Not connected to the game server. Reload to reconnect.');
+      return false;
+    }
+    state.ws.send(JSON.stringify(obj));
+    return true;
+  }
+
+  function collectSettings() {
+    return { aiModel: state.aiModel, speed: state.playSpeed, presets: state.raisePresets };
+  }
+
+  function sendSettings() {
+    if (state.started) send({ type: 'settings', settings: collectSettings() });
+  }
+
+  function startGame() {
+    if (!state.connected) {
+      showError('Not connected to the game server yet.');
+      return;
+    }
+    state.gameOverShown = false;
+    state.lastHand = null;
+    state.lastCommunity = 0;
+    state.lastPot = 0;
+    state.pendingAction = false;
+    hideAllOverlays();
+    showOverlay('startOverlay');
+    $('#startStatus').textContent = 'STARTING…';
+    send({ type: 'start', settings: collectSettings() });
+  }
+
+  function sendHumanAction(action, amount) {
+    if (state.pendingAction) return;
+    if (!state.server || !state.server.isHumanTurn) return;
+    state.pendingAction = true;
+    const ok = send({ type: 'action', action: action, amount: amount });
+    if (!ok) {
+      state.pendingAction = false;
+    }
+    renderControls();
+  }
+
+  function openRaiseSheet() {
+    const s = state.server;
+    if (!s || !s.isHumanTurn || !s.legalActions || !s.legalActions.canRaise) return;
+    const legal = s.legalActions;
+    state.raiseLegal = legal;
+    state.presetAccum = 0;
+    updatePresetLabels();
+    const min = legal.minRaiseTo;
+    const max = legal.maxRaiseTo;
+    let target = s.currentBet === 0
+      ? Math.max(min, Math.round(s.pot * 0.6))
+      : Math.max(min, s.currentBet + Math.round(s.pot * 0.5));
+    target = Math.max(min, Math.min(max, target));
+    state.raiseValue = target;
+    const slider = $('#raiseSlider');
+    slider.min = String(min);
+    slider.max = String(max);
+    slider.value = String(target);
+    slider.step = '1';
+    updateRaiseDisplay();
+    showOverlay('raiseOverlay');
+  }
+
+  function updateRaiseDisplay() {
+    const s = state.server;
+    $('#raiseAmount').textContent = fmt(state.raiseValue);
+    $('#confirmRaise').textContent = (s.currentBet === 0 ? 'BET ' : 'RAISE TO ') + fmt(state.raiseValue);
+  }
+
+  function setRaiseValue(value) {
+    const legal = state.raiseLegal;
+    if (!legal) return;
+    let v = Math.round(Number(value) || 0);
+    v = Math.max(legal.minRaiseTo, Math.min(legal.maxRaiseTo, v));
+    state.raiseValue = v;
+    $('#raiseSlider').value = String(v);
+    updateRaiseDisplay();
   }
 
   function clampPreset(value) {
@@ -3404,10 +2095,8 @@ input[type="range"] {
   }
 
   function updatePresetLabels() {
-    const a = $('#preset1Btn');
-    const b = $('#preset2Btn');
-    if (a) a.textContent = fractionLabel(state.raisePresets[0]);
-    if (b) b.textContent = fractionLabel(state.raisePresets[1]);
+    if ($('#preset1Btn')) $('#preset1Btn').textContent = fractionLabel(state.raisePresets[0]);
+    if ($('#preset2Btn')) $('#preset2Btn').textContent = fractionLabel(state.raisePresets[1]);
   }
 
   function setPreset(index, raw) {
@@ -3417,96 +2106,100 @@ input[type="range"] {
     if (input) input.value = String(value);
     try { localStorage.setItem('holdemPreset' + (index + 1), String(value)); } catch (err) { void err; }
     updatePresetLabels();
+    sendSettings();
   }
 
-  function openRaiseSheet() {
-    const game = state.game;
-    if (!game || !state.started || !game.isHumanTurn()) return;
-    const human = game.getHuman();
-    const legal = game.getLegalActions(human.id);
-    if (!legal || !legal.canRaise) return;
-
-    state.raiseLegal = legal;
-    state.presetAccum = 0;
-    updatePresetLabels();
-    const min = legal.minRaiseTo;
-    const max = legal.maxRaiseTo;
-    let target;
-
-    if (game.currentBet === 0) target = Math.max(min, Math.round(game.pot * 0.6));
-    else target = Math.max(min, game.currentBet + Math.round(game.pot * 0.5));
-
-    target = Math.max(min, Math.min(max, target));
-    state.raiseValue = target;
-
-    const slider = $('#raiseSlider');
-    slider.min = String(min);
-    slider.max = String(max);
-    slider.value = String(target);
-    slider.step = '1';
-    updateRaiseDisplay();
-    showOverlay('raiseOverlay');
+  function populateModelSelects(models) {
+    state.models = models && models.length ? models : state.models;
+    const options = state.models.map(function (m) {
+      return '<option value="' + escapeHtml(m.id) + '">' + escapeHtml(m.name) + '</option>';
+    }).join('');
+    const start = $('#startAiSelect');
+    const settings = $('#aiModelSelect');
+    if (start) start.innerHTML = options;
+    if (settings) settings.innerHTML = options;
+    const chosen = state.models.some(function (m) { return m.id === state.aiModel; }) ? state.aiModel : 'normal';
+    state.aiModel = chosen;
+    if (start) start.value = chosen;
+    if (settings) settings.value = chosen;
   }
 
-  function updateRaiseDisplay() {
-    const game = state.game;
-    const value = state.raiseValue;
-    $('#raiseAmount').textContent = fmt(value);
-    $('#confirmRaise').textContent = (game.currentBet === 0 ? 'BET ' : 'RAISE TO ') + fmt(value);
+  function applyAiModel(value) {
+    const valid = state.models.some(function (m) { return m.id === value; }) ? value : 'normal';
+    if (valid === state.aiModel) return;
+    state.aiModel = valid;
+    try { localStorage.setItem('holdemAiModel', valid); } catch (err) { void err; }
+    if ($('#startAiSelect')) $('#startAiSelect').value = valid;
+    if ($('#aiModelSelect')) $('#aiModelSelect').value = valid;
+    sendSettings();
   }
 
-  function setRaiseValue(value) {
-    const legal = state.raiseLegal;
-    if (!legal) return;
-    let v = Math.round(Number(value) || 0);
-    v = Math.max(legal.minRaiseTo, Math.min(legal.maxRaiseTo, v));
-    state.raiseValue = v;
-    const slider = $('#raiseSlider');
-    slider.value = String(v);
-    updateRaiseDisplay();
+  function applyPlaySpeed(value) {
+    const next = ['fast', 'normal', 'slow'].indexOf(value) !== -1 ? value : 'normal';
+    if (next === state.playSpeed) return;
+    state.playSpeed = next;
+    try { localStorage.setItem('holdemSpeed', next); } catch (err) { void err; }
+    sendSettings();
+    toast('Play speed: ' + next.toUpperCase());
   }
 
-  function showOverlay(id) {
-    const el = document.getElementById(id);
-    if (!el) return;
-    hideToast();
-    el.classList.remove('hidden');
-    state.paused = true;
-    clearTimeout(state.botTimer);
-    state.botTimer = null;
+  function showPersonas() {
+    const s = state.server;
+    if (!s) return;
+    $('#personasList').innerHTML = s.players.map(function (p) {
+      return '<div class="persona-row"><div class="persona-top">' +
+        '<span class="persona-name">' + escapeHtml(p.name) + '</span>' +
+        '<span class="persona-tag">' + escapeHtml(p.persona.label) + '</span></div>' +
+        '<div class="persona-desc">' + escapeHtml(p.persona.description) + '</div></div>';
+    }).join('');
   }
 
-  function hideToast() {
-    const el = $('#toast');
-    if (!el) return;
-    el.classList.remove('show');
-    clearTimeout(state.toastTimer);
-  }
-
-  function hideOverlay(id) {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.classList.add('hidden');
-    if (!document.querySelector('.overlay:not(.hidden)')) {
-      state.paused = false;
-      scheduleBot();
-    }
-  }
-
-  function hideAllOverlays() {
-    $$('.overlay').forEach(function (el) { el.classList.add('hidden'); });
-    state.paused = false;
-  }
-
-  function toast(message) {
-    const el = $('#toast');
-    if (!el) return;
-    el.textContent = message;
-    el.classList.add('show');
-    clearTimeout(state.toastTimer);
-    state.toastTimer = setTimeout(function () {
-      el.classList.remove('show');
-    }, 1700);
+  function connect() {
+    const fileMode = location.protocol === 'file:';
+    const proto = (fileMode || location.protocol === 'https:') ? 'wss:' : 'ws:';
+    const host = fileMode ? 'please-hold.fly.dev' : location.host;
+    const ws = new WebSocket(proto + '//' + host + '/ws');
+    state.ws = ws;
+    ws.onopen = function () {
+      state.connected = true;
+      $('#startStatus').textContent = 'CONNECTED';
+      $('#startStatus').className = 'start-status connected';
+    };
+    ws.onmessage = function (ev) {
+      let msg;
+      try { msg = JSON.parse(ev.data); } catch (err) { return; }
+      if (msg.type === 'hello') {
+        if (msg.models) populateModelSelects(msg.models);
+        $('#startStatus').textContent = 'CONNECTED';
+        $('#startStatus').className = 'start-status connected';
+        return;
+      }
+      if (msg.type === 'state') {
+        state.server = msg.state;
+        state.started = msg.state.started;
+        state.pendingAction = false;
+        if (msg.state.error) showError(msg.state.error.message);
+        render();
+        return;
+      }
+      if (msg.type === 'settings') {
+        return;
+      }
+      if (msg.type === 'error') {
+        showError(msg.error && msg.error.message ? msg.error.message : 'The game server reported an error.');
+      }
+    };
+    ws.onclose = function () {
+      state.connected = false;
+      $('#startStatus').textContent = 'CONNECTING…';
+      $('#startStatus').className = 'start-status error';
+      if (state.started) showError('Connection to the game server was lost. Reload to reconnect.');
+    };
+    ws.onerror = function () {
+      state.connected = false;
+      $('#startStatus').textContent = 'CONNECTION ERROR';
+      $('#startStatus').className = 'start-status error';
+    };
   }
 
   function buildRankings() {
@@ -3527,49 +2220,9 @@ input[type="range"] {
     }).join('');
   }
 
-  function startNewGame(showStart) {
-    clearTimeout(state.botTimer);
-    state.botTimer = null;
-    state.started = !showStart;
-    state.paused = true;
-    state.gameOverShown = false;
-    state.raiseLegal = null;
-    state.soundHand = -1;
-    state.soundBoardCount = 0;
-    hideAllOverlays();
-    state.paused = true;
-
-    const archetypes = BotBrain.randomArchetypes(BOT_NAMES.length);
-    const botPlayers = BOT_NAMES.map(function (name, i) {
-      const profile = BotBrain.randomProfile(archetypes[i]);
-      return {
-        name: name,
-        isHuman: false,
-        style: profile.base,
-        profile: profile
-      };
-    });
-
-    state.game = new HoldemGame({
-      startingStack: 1500,
-      blindIncreaseEvery: 8,
-      maxRebuysHuman: 2,
-      maxRebuysBot: 1,
-      players: [{ name: 'You', isHuman: true, style: 'balanced' }].concat(botPlayers)
-    });
-    state.game.start();
-    render();
-    if (showStart) {
-      showOverlay('startOverlay');
-    } else {
-      state.paused = false;
-      scheduleBot();
-    }
-  }
-
   function bind() {
-    $('#startBtn').addEventListener('click', function () { Sound.init(); beginPlay(true); });
-    $('#startBrowserBtn').addEventListener('click', function () { Sound.init(); beginPlay(false); });
+    $('#startBtn').addEventListener('click', function () { Sound.init(); goFullscreen(); startGame(); });
+    $('#startBrowserBtn').addEventListener('click', function () { Sound.init(); startGame(); });
     $('#menuBtn').addEventListener('click', function () { showOverlay('menuOverlay'); });
 
     document.addEventListener('pointerdown', function (e) {
@@ -3579,58 +2232,38 @@ input[type="range"] {
       Sound.tap();
     }, { capture: true, passive: true });
 
-    ['touchend', 'pointerup', 'click'].forEach(function (ev) {
-      document.addEventListener(ev, function () {
-        if (fsPending) tryFullscreen();
-      }, { capture: true, passive: true });
-    });
-
     document.addEventListener('fullscreenchange', updateFullscreenLabel);
     document.addEventListener('webkitfullscreenchange', updateFullscreenLabel);
 
     $$('[data-close]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        hideOverlay(btn.getAttribute('data-close'));
-      });
+      btn.addEventListener('click', function () { hideOverlay(btn.getAttribute('data-close')); });
     });
 
-    $('#foldBtn').addEventListener('click', function () { humanAction('fold'); });
+    $('#foldBtn').addEventListener('click', function () { sendHumanAction('fold'); });
     $('#callBtn').addEventListener('click', function () {
-      const game = state.game;
-      if (!game || !game.isHumanTurn()) return;
-      const legal = game.getLegalActions(game.getHuman().id);
-      if (legal && legal.toCall > 0) humanAction('call');
-      else humanAction('check');
+      const s = state.server;
+      if (!s || !s.legalActions) return;
+      sendHumanAction(s.legalActions.toCall > 0 ? 'call' : 'check');
     });
     $('#raiseBtn').addEventListener('click', openRaiseSheet);
-    $('#nextBtn').addEventListener('click', function () {
-      const game = state.game;
-      if (!game) return;
-      game.nextHand();
-      render();
-    });
-
+    $('#nextBtn').addEventListener('click', function () { send({ type: 'nextHand' }); });
     $('#raiseSlider').addEventListener('input', function (e) {
       const value = Number(e.target.value);
-      if (state.game) {
-        const pot = Math.max(1, state.game.pot);
-        state.presetAccum = (value - state.game.currentBet) / pot;
-      }
+      if (state.server) state.presetAccum = (value - state.server.currentBet) / Math.max(1, state.server.pot);
       setRaiseValue(value);
     });
     $('#confirmRaise').addEventListener('click', function () {
-      humanAction('raise', state.raiseValue);
+      sendHumanAction('raise', state.raiseValue);
     });
 
     $$('[data-preset]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        const game = state.game;
+        const s = state.server;
         const legal = state.raiseLegal;
-        if (!game || !legal) return;
+        if (!s || !legal) return;
         const preset = btn.getAttribute('data-preset');
-        const base = game.currentBet;
-        const pot = Math.max(1, game.pot);
-
+        const base = s.currentBet;
+        const pot = Math.max(1, s.pot);
         if (preset === 'min') {
           const maxAccum = (legal.maxRaiseTo - base) / pot;
           const minAccum = (legal.minRaiseTo - base) / pot;
@@ -3649,19 +2282,13 @@ input[type="range"] {
     });
 
     $('#newGameBtn').addEventListener('click', function () {
-      const game = state.game;
-      if (game && !game.tournamentOver && game.handNumber > 0) {
-        if (!window.confirm('Start a new tournament? Current progress will be lost.')) return;
-      }
-      startNewGame(false);
-    });
-
-    $('#personasBtn').addEventListener('click', function () {
       hideOverlay('menuOverlay');
-      showPersonas();
-      showOverlay('personasOverlay');
+      startGame();
     });
-
+    $('#rankingsBtn').addEventListener('click', function () { hideOverlay('menuOverlay'); showOverlay('rankingsOverlay'); });
+    $('#helpBtn').addEventListener('click', function () { hideOverlay('menuOverlay'); showOverlay('helpOverlay'); });
+    $('#personasBtn').addEventListener('click', function () { hideOverlay('menuOverlay'); showPersonas(); showOverlay('personasOverlay'); });
+    $('#fullscreenBtn').addEventListener('click', function () { hideOverlay('menuOverlay'); toggleFullscreen(); });
     $('#refreshBtn').addEventListener('click', function () {
       toast('Refreshing app…');
       const done = function () {
@@ -3682,29 +2309,7 @@ input[type="range"] {
           }));
         }
         Promise.all(tasks).then(done).catch(done);
-      } catch (err) {
-        done();
-      }
-    });
-
-    $('#rankingsBtn').addEventListener('click', function () {
-      hideOverlay('menuOverlay');
-      showOverlay('rankingsOverlay');
-    });
-
-    $('#helpBtn').addEventListener('click', function () {
-      hideOverlay('menuOverlay');
-      showOverlay('helpOverlay');
-    });
-
-    $('#fullscreenBtn').addEventListener('click', function () {
-      hideOverlay('menuOverlay');
-      toggleFullscreen();
-    });
-
-    $('#offlineBtn').addEventListener('click', function () {
-      hideOverlay('menuOverlay');
-      toast('Saving offline copy — open it from Files when offline.');
+      } catch (err) { done(); }
     });
 
     $('#soundToggle').addEventListener('change', function (e) {
@@ -3713,45 +2318,28 @@ input[type="range"] {
       try { localStorage.setItem('holdemSound', state.soundEnabled ? '1' : '0'); } catch (err) { void err; }
       if (state.soundEnabled) Sound.tap();
     });
-
-    $('#preset1Input').addEventListener('change', function (e) { setPreset(0, e.target.value); });
-    $('#preset2Input').addEventListener('change', function (e) { setPreset(1, e.target.value); });
-
-    function applyPlaySpeed(value) {
-      const next = ['fast', 'normal', 'slow'].indexOf(value) !== -1 ? value : 'normal';
-      if (next === state.playSpeed) return;
-      state.playSpeed = next;
-      try { localStorage.setItem('holdemSpeed', next); } catch (err) { void err; }
-      toast('Play speed: ' + next.toUpperCase());
-    }
-
     $('#speedSelect').addEventListener('change', function (e) { applyPlaySpeed(e.target.value); });
     $('#speedSelect').addEventListener('input', function (e) { applyPlaySpeed(e.target.value); });
+    $('#preset1Input').addEventListener('change', function (e) { setPreset(0, e.target.value); });
+    $('#preset2Input').addEventListener('change', function (e) { setPreset(1, e.target.value); });
+    $('#startAiSelect').addEventListener('change', function (e) { applyAiModel(e.target.value); });
+    $('#aiModelSelect').addEventListener('change', function (e) { applyAiModel(e.target.value); });
 
-    $('#rebuyBtn').addEventListener('click', function () {
-      const game = state.game;
-      if (!game) return;
-      hideOverlay('rebuyOverlay');
-      game.confirmRebuy();
-      render();
-    });
-
-    $('#declineRebuyBtn').addEventListener('click', function () {
-      const game = state.game;
-      if (!game) return;
-      hideOverlay('rebuyOverlay');
-      game.declineRebuy();
-      render();
-    });
-
-    $('#restartBtn').addEventListener('click', function () { startNewGame(false); });
+    $('#rebuyBtn').addEventListener('click', function () { hideOverlay('rebuyOverlay'); send({ type: 'rebuy', accept: true }); });
+    $('#declineRebuyBtn').addEventListener('click', function () { hideOverlay('rebuyOverlay'); send({ type: 'rebuy', accept: false }); });
+    $('#retryAiBtn').addEventListener('click', function () { hideOverlay('errorOverlay'); send({ type: 'retry' }); });
+    $('#errorNewGameBtn').addEventListener('click', function () { hideOverlay('errorOverlay'); startGame(); });
+    $('#restartBtn').addEventListener('click', function () { hideOverlay('gameOverOverlay'); startGame(); });
 
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') {
-        $$('.overlay:not(.hidden)').forEach(function (el) {
-          if (el.id !== 'rebuyOverlay' && el.id !== 'gameOverOverlay') hideOverlay(el.id);
-        });
-      }
+      if (e.key !== 'Escape') return;
+      $$('.overlay:not(.hidden)').forEach(function (el) {
+        if (el.id !== 'rebuyOverlay' && el.id !== 'gameOverOverlay' && el.id !== 'errorOverlay') hideOverlay(el.id);
+      });
+    });
+
+    ['touchend', 'pointerup', 'click'].forEach(function (ev) {
+      document.addEventListener(ev, function () { if (fsPending) tryFullscreen(); }, { capture: true, passive: true });
     });
   }
 
@@ -3759,38 +2347,32 @@ input[type="range"] {
     buildRankings();
     bind();
     try {
-      const savedSound = localStorage.getItem('holdemSound');
-      if (savedSound === '0') {
-        state.soundEnabled = false;
-        $('#soundToggle').checked = false;
-      }
-      const preset1 = localStorage.getItem('holdemPreset1');
-      const preset2 = localStorage.getItem('holdemPreset2');
-      if (preset1 !== null) state.raisePresets[0] = clampPreset(preset1);
-      if (preset2 !== null) state.raisePresets[1] = clampPreset(preset2);
-      const savedSpeed = localStorage.getItem('holdemSpeed');
-      if (savedSpeed === 'fast' || savedSpeed === 'slow' || savedSpeed === 'normal') state.playSpeed = savedSpeed;
+      const sound = localStorage.getItem('holdemSound');
+      if (sound === '0') { state.soundEnabled = false; $('#soundToggle').checked = false; }
+      const speed = localStorage.getItem('holdemSpeed');
+      if (speed === 'fast' || speed === 'slow' || speed === 'normal') state.playSpeed = speed;
+      $('#speedSelect').value = state.playSpeed;
+      const p1 = localStorage.getItem('holdemPreset1');
+      const p2 = localStorage.getItem('holdemPreset2');
+      if (p1 !== null) state.raisePresets[0] = clampPreset(p1);
+      if (p2 !== null) state.raisePresets[1] = clampPreset(p2);
+      const ai = localStorage.getItem('holdemAiModel');
+      if (ai) state.aiModel = ai;
     } catch (err) { void err; }
     $('#preset1Input').value = String(state.raisePresets[0]);
     $('#preset2Input').value = String(state.raisePresets[1]);
-    $('#speedSelect').value = state.playSpeed;
     updatePresetLabels();
+    populateModelSelects(state.models);
     Sound.setEnabled(state.soundEnabled);
-    if (isStandalone()) {
-      $('#startBtn').textContent = 'PLAY';
-    }
-    if (location.protocol === 'file:') {
-      $('#offlineBtn').classList.add('hidden');
-    }
     updateFullscreenLabel();
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js?v=9', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('sw.js?v=11', { updateViaCache: 'none' })
           .then(function (reg) { reg.update().catch(function () {}); })
           .catch(function () {});
       });
     }
-    startNewGame(true);
+    connect();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

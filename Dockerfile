@@ -1,12 +1,15 @@
-FROM nginx:1.27-alpine
+FROM node:22-alpine
 
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+WORKDIR /app
 
-COPY index.html styles.css poker.js game.js bots.js audio.js app.js \
-     manifest.webmanifest sw.js icon.svg icon-180.png icon-192.png icon-512.png \
-     /usr/share/nginx/html/
+COPY package*.json ./
+RUN npm ci --omit=dev
 
-COPY fonts/ /usr/share/nginx/html/fonts/
-COPY dist/ /usr/share/nginx/html/dist/
+COPY server.js ai.js history.js game.js poker.js bots.js ./
+COPY public ./public
 
-EXPOSE 80
+ENV NODE_ENV=production
+ENV DATA_DIR=/data
+EXPOSE 3000
+
+CMD ["node", "server.js"]

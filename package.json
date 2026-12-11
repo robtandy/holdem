@@ -2,10 +2,14 @@
   "name": "holdem",
   "version": "1.0.0",
   "private": true,
-  "description": "Mobile-first Texas Hold'em tournament trainer with equity-based bots and coach hints.",
+  "description": "Server-authoritative Texas Hold'em trainer with local and OpenRouter decision-model opponents.",
   "scripts": {
+    "start": "node server.js",
     "test": "node test/engine.test.js",
-    "build": "node build.js",
-    "serve": "python3 -m http.server 8080 --bind 0.0.0.0"
+    "build": "node build.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "ws": "^8.18.0"
   }
 }
