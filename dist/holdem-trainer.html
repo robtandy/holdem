@@ -1226,6 +1226,32 @@ input[type="range"] {
   text-transform: uppercase;
 }
 
+.choice-trigger {
+  width: 100%;
+  min-height: 42px;
+  padding: 4px 8px;
+  border: 2px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  box-shadow: 3px 3px 0 #000;
+  font-family: var(--font-read);
+  font-size: 21px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menu-field .choice-trigger {
+  width: 172px;
+  margin-left: auto;
+}
+
+.choice-option.active {
+  border-color: var(--gold);
+  background: #3a2f12;
+}
+
 .start-field select {
   width: 100%;
   min-height: 42px;
@@ -1569,6 +1595,26 @@ select,
   }
 }
 
+
+/* Labels use the same readable VT323 font as POT/numbers. */
+.board-head,
+.phase-label,
+.badge,
+.badge.dealer,
+.hud-label,
+.log-head,
+.menu-section-label,
+.start-kicker,
+.build-tag {
+  font-family: var(--font-read);
+  font-weight: 400;
+}
+
+.choice-trigger,
+.choice-option {
+  font-size: 21px;
+}
+
   </style>
 </head>
 <body>
@@ -1651,12 +1697,10 @@ select,
           </div>
         </div>
       </div>
-      <label class="start-field">
+      <div class="start-field">
         <span>OPPONENT AI</span>
-        <select id="startAiSelect">
-          <option value="normal">NORMAL (LOCAL BOTS)</option>
-        </select>
-      </label>
+        <button class="choice-trigger" id="startAiBtn" type="button">NORMAL (LOCAL BOTS)</button>
+      </div>
       <div class="start-status" id="startStatus">CONNECTING…</div>
       <button class="pixel-btn btn-call btn-wide" id="startBtn" type="button">PLAY FULL SCREEN</button>
       <button class="pixel-btn btn-wide" id="startBrowserBtn" type="button">PLAY IN BROWSER</button>
@@ -1697,9 +1741,7 @@ select,
       <div class="menu-section-label">SETTINGS</div>
       <label class="menu-field">
         <span>OPPONENT AI</span>
-        <select id="aiModelSelect" class="ai-model-select">
-          <option value="normal">NORMAL (LOCAL BOTS)</option>
-        </select>
+        <button class="choice-trigger" id="aiModelBtn" type="button">NORMAL (LOCAL BOTS)</button>
       </label>
       <label class="menu-toggle">
         <span>SOUND</span>
@@ -1711,11 +1753,7 @@ select,
       </label>
       <label class="menu-field">
         <span>PLAY SPEED</span>
-        <select id="speedSelect">
-          <option value="fast">FAST</option>
-          <option value="normal" selected>NORMAL</option>
-          <option value="slow">SLOW</option>
-        </select>
+        <button class="choice-trigger" id="speedBtn" type="button">NORMAL</button>
       </label>
       <label class="menu-field">
         <span>PRESET 1 (× POT)</span>
@@ -1730,7 +1768,7 @@ select,
       <button class="menu-item" id="personasBtn" type="button">REVEAL ARCHETYPES / PERSONAS</button>
       <p class="menu-hint">The toggle shows archetypes on player tiles. The reveal button also opens full persona details.</p>
       <button class="menu-item" id="refreshBtn" type="button">REFRESH APP / CLEAR CACHE</button>
-      <p class="build-tag">BUILD v14</p>
+      <p class="build-tag">BUILD v15</p>
       <button class="menu-item" type="button" data-close="menuOverlay">RESUME</button>
     </div>
   </div>
@@ -1818,6 +1856,17 @@ select,
       <p id="rebuyText">Rebuy for 1,500 chips?</p>
       <button class="pixel-btn btn-call btn-wide" id="rebuyBtn" type="button">REBUY</button>
       <button class="pixel-btn btn-fold btn-wide" id="declineRebuyBtn" type="button">END TOURNAMENT</button>
+    </div>
+  </div>
+
+  <!-- Styled choice sheet -->
+  <div class="overlay hidden" id="choiceOverlay">
+    <div class="sheet menu-sheet pixel-panel" role="dialog" aria-label="Choose an option">
+      <div class="sheet-head">
+        <span id="choiceTitle">CHOOSE</span>
+        <button class="pixel-btn close-btn" type="button" data-close="choiceOverlay" aria-label="Close">X</button>
+      </div>
+      <div id="choiceList"></div>
     </div>
   </div>
 
@@ -2547,19 +2596,48 @@ select,
     sendSettings();
   }
 
-  function populateModelSelects(models) {
+  function renderAiLabels() {
+    const model = state.models.find(function (m) { return m.id === state.aiModel; }) ||
+      state.models[0] || { name: 'Normal (local bots)' };
+    if ($('#startAiBtn')) $('#startAiBtn').textContent = model.name;
+    if ($('#aiModelBtn')) $('#aiModelBtn').textContent = model.name;
+  }
+
+  function populateModels(models) {
     state.models = models && models.length ? models : state.models;
-    const options = state.models.map(function (m) {
-      return '<option value="' + escapeHtml(m.id) + '">' + escapeHtml(m.name) + '</option>';
+    const valid = state.models.some(function (m) { return m.id === state.aiModel; });
+    if (!valid && state.models.length > 1) state.aiModel = 'normal';
+    renderAiLabels();
+  }
+
+  function openChoice(title, options, current, onSelect) {
+    $('#choiceTitle').textContent = title;
+    $('#choiceList').innerHTML = options.map(function (option) {
+      return '<button class="menu-item choice-option' + (option.value === current ? ' active' : '') +
+        '" type="button" data-choice="' + escapeHtml(option.value) + '">' + escapeHtml(option.label) + '</button>';
     }).join('');
-    const start = $('#startAiSelect');
-    const settings = $('#aiModelSelect');
-    if (start) start.innerHTML = options;
-    if (settings) settings.innerHTML = options;
-    const chosen = state.models.some(function (m) { return m.id === state.aiModel; }) ? state.aiModel : 'normal';
-    state.aiModel = chosen;
-    if (start) start.value = chosen;
-    if (settings) settings.value = chosen;
+    $$('#choiceList .choice-option').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const value = btn.getAttribute('data-choice');
+        hideOverlay('choiceOverlay');
+        onSelect(value);
+      });
+    });
+    showOverlay('choiceOverlay');
+  }
+
+  function openAiChoice() {
+    openChoice('OPPONENT AI', state.models.map(function (m) {
+      return { value: m.id, label: m.name };
+    }), state.aiModel, applyAiModel);
+  }
+
+  function openSpeedChoice() {
+    openChoice('PLAY SPEED', [
+      { value: 'fast', label: 'FAST' },
+      { value: 'normal', label: 'NORMAL' },
+      { value: 'slow', label: 'SLOW' }
+    ], state.playSpeed, applyPlaySpeed);
   }
 
   function applyAiModel(value) {
@@ -2567,8 +2645,7 @@ select,
     if (valid === state.aiModel) return;
     state.aiModel = valid;
     try { localStorage.setItem('holdemAiModel', valid); } catch (err) { void err; }
-    if ($('#startAiSelect')) $('#startAiSelect').value = valid;
-    if ($('#aiModelSelect')) $('#aiModelSelect').value = valid;
+    renderAiLabels();
     sendSettings();
   }
 
@@ -2576,6 +2653,7 @@ select,
     const next = ['fast', 'normal', 'slow'].indexOf(value) !== -1 ? value : 'normal';
     if (next === state.playSpeed) return;
     state.playSpeed = next;
+    if ($('#speedBtn')) $('#speedBtn').textContent = next.toUpperCase();
     try { localStorage.setItem('holdemSpeed', next); } catch (err) { void err; }
     sendSettings();
     toast('Play speed: ' + next.toUpperCase());
@@ -2607,7 +2685,7 @@ select,
       let msg;
       try { msg = JSON.parse(ev.data); } catch (err) { return; }
       if (msg.type === 'hello') {
-        if (msg.models) populateModelSelects(msg.models);
+        if (msg.models) populateModels(msg.models);
         $('#startStatus').textContent = state.inLobby ? 'CONNECTED — CHOOSE OPPONENTS' : 'CONNECTED';
         $('#startStatus').className = 'start-status connected';
         return;
@@ -2787,12 +2865,11 @@ select,
       try { localStorage.setItem('holdemSound', state.soundEnabled ? '1' : '0'); } catch (err) { void err; }
       if (state.soundEnabled) Sound.tap();
     });
-    $('#speedSelect').addEventListener('change', function (e) { applyPlaySpeed(e.target.value); });
-    $('#speedSelect').addEventListener('input', function (e) { applyPlaySpeed(e.target.value); });
+    $('#speedBtn').addEventListener('click', function () { hideOverlay('menuOverlay'); openSpeedChoice(); });
     $('#preset1Input').addEventListener('change', function (e) { setPreset(0, e.target.value); });
     $('#preset2Input').addEventListener('change', function (e) { setPreset(1, e.target.value); });
-    $('#startAiSelect').addEventListener('change', function (e) { applyAiModel(e.target.value); });
-    $('#aiModelSelect').addEventListener('change', function (e) { applyAiModel(e.target.value); });
+    $('#startAiBtn').addEventListener('click', openAiChoice);
+    $('#aiModelBtn').addEventListener('click', function () { hideOverlay('menuOverlay'); openAiChoice(); });
 
     $('#rebuyBtn').addEventListener('click', function () { hideOverlay('rebuyOverlay'); send({ type: 'rebuy', accept: true }); });
     $('#declineRebuyBtn').addEventListener('click', function () { hideOverlay('rebuyOverlay'); send({ type: 'rebuy', accept: false }); });
@@ -2849,7 +2926,7 @@ select,
       if (sound === '0') { state.soundEnabled = false; $('#soundToggle').checked = false; }
       const speed = localStorage.getItem('holdemSpeed');
       if (speed === 'fast' || speed === 'slow' || speed === 'normal') state.playSpeed = speed;
-      $('#speedSelect').value = state.playSpeed;
+      if ($('#speedBtn')) $('#speedBtn').textContent = state.playSpeed.toUpperCase();
       const p1 = localStorage.getItem('holdemPreset1');
       const p2 = localStorage.getItem('holdemPreset2');
       if (p1 !== null) state.raisePresets[0] = clampPreset(p1);
@@ -2874,12 +2951,12 @@ select,
     $('#preset2Input').value = String(state.raisePresets[1]);
     updatePresetLabels();
     renderStartChoices();
-    populateModelSelects(state.models);
+    populateModels(state.models);
     Sound.setEnabled(state.soundEnabled);
     updateFullscreenLabel();
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js?v=14', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('sw.js?v=15', { updateViaCache: 'none' })
           .then(function (reg) { reg.update().catch(function () {}); })
           .catch(function () {});
       });

@@ -1215,6 +1215,32 @@ input[type="range"] {
   text-transform: uppercase;
 }
 
+.choice-trigger {
+  width: 100%;
+  min-height: 42px;
+  padding: 4px 8px;
+  border: 2px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  box-shadow: 3px 3px 0 #000;
+  font-family: var(--font-read);
+  font-size: 21px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menu-field .choice-trigger {
+  width: 172px;
+  margin-left: auto;
+}
+
+.choice-option.active {
+  border-color: var(--gold);
+  background: #3a2f12;
+}
+
 .start-field select {
   width: 100%;
   min-height: 42px;
@@ -1556,4 +1582,24 @@ select,
   .summary-list {
     grid-template-columns: 1fr;
   }
+}
+
+
+/* Labels use the same readable VT323 font as POT/numbers. */
+.board-head,
+.phase-label,
+.badge,
+.badge.dealer,
+.hud-label,
+.log-head,
+.menu-section-label,
+.start-kicker,
+.build-tag {
+  font-family: var(--font-read);
+  font-weight: 400;
+}
+
+.choice-trigger,
+.choice-option {
+  font-size: 21px;
 }

@@ -11,13 +11,15 @@ The browser renders state and sends actions over a WebSocket. It does **not** ma
 
 - **6-player tournament**: you plus 5 bots
 - **Normal mode**: fast local equity-based bots
-- **AI mode**: five OpenRouter Decisions models
+- **AI mode**: five OpenRouter Decisions models plus **Random** (a random model per bot)
 - **Randomized archetypes**: Calling Station, Rock/Nit, Super Nit, TAGfish, TAG, SLAG, LAG, Balanced
 - **Coach-free UI**: the table log owns the full lower panel
 - **Custom raise presets**: two pot fractions, cumulative taps
 - **Fast/Normal/Slow speed** for bot pacing
 - **8 HUD stats** per player: VPIP, PFR, AF, 3Bet, Fold to 3Bet, 4Bet Ratio, ATS, Fold to Steal
 - **Stats Guide** in Settings explains all eight stats and the 6-max ideals
+- **Styled choice sheets** for opponent AI and play speed
+- **VT323 labels** for board phase, blinds/dealer badges, HUD labels, and log headings
 - **Long-press player tiles** during play to see current HUD stats and persona
 - **Persona reveal** in Settings; optional archetype labels directly on player tiles
 - **Tournament summary grid** for all 6 players with name, archetype, and the 8 HUD stats
@@ -68,6 +70,7 @@ Open `http://localhost:3000/`.
 Settings → **Opponent AI** offers:
 
 - **Normal (local bots)**
+- **Random (mix models per player)**
 - `typesafe/jev-1.14`
 - `liquid/d1.2`
 - `perplexity/pplx-decider-flash-v1.3:free`

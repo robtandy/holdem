@@ -5,6 +5,7 @@ const Poker = require('./poker.js');
 
 const MODELS = [
   { id: 'normal', name: 'Normal (local bots)' },
+  { id: 'random', name: 'Random (mix models per player)' },
   { id: 'typesafe/jev-1.14', name: 'TypeSafe Jev 1.14' },
   { id: 'liquid/d1.2', name: 'LiquidAI D1.2' },
   { id: 'perplexity/pplx-decider-flash-v1.3:free', name: 'Perplexity Decider Flash 1.3 (free)' },

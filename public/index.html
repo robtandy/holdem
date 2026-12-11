@@ -9,10 +9,10 @@
   <meta name="apple-mobile-web-app-title" content="Hold'em">
   <meta name="theme-color" content="#070b14">
   <title>Hold'em Trainer</title>
-  <link rel="manifest" href="manifest.webmanifest?v=14">
+  <link rel="manifest" href="manifest.webmanifest?v=15">
   <link rel="icon" href="icon.svg">
   <link rel="apple-touch-icon" href="icon-180.png">
-  <link rel="stylesheet" href="styles.css?v=14">
+  <link rel="stylesheet" href="styles.css?v=15">
 </head>
 <body>
   <div id="app">
@@ -94,12 +94,10 @@
           </div>
         </div>
       </div>
-      <label class="start-field">
+      <div class="start-field">
         <span>OPPONENT AI</span>
-        <select id="startAiSelect">
-          <option value="normal">NORMAL (LOCAL BOTS)</option>
-        </select>
-      </label>
+        <button class="choice-trigger" id="startAiBtn" type="button">NORMAL (LOCAL BOTS)</button>
+      </div>
       <div class="start-status" id="startStatus">CONNECTING…</div>
       <button class="pixel-btn btn-call btn-wide" id="startBtn" type="button">PLAY FULL SCREEN</button>
       <button class="pixel-btn btn-wide" id="startBrowserBtn" type="button">PLAY IN BROWSER</button>
@@ -140,9 +138,7 @@
       <div class="menu-section-label">SETTINGS</div>
       <label class="menu-field">
         <span>OPPONENT AI</span>
-        <select id="aiModelSelect" class="ai-model-select">
-          <option value="normal">NORMAL (LOCAL BOTS)</option>
-        </select>
+        <button class="choice-trigger" id="aiModelBtn" type="button">NORMAL (LOCAL BOTS)</button>
       </label>
       <label class="menu-toggle">
         <span>SOUND</span>
@@ -154,11 +150,7 @@
       </label>
       <label class="menu-field">
         <span>PLAY SPEED</span>
-        <select id="speedSelect">
-          <option value="fast">FAST</option>
-          <option value="normal" selected>NORMAL</option>
-          <option value="slow">SLOW</option>
-        </select>
+        <button class="choice-trigger" id="speedBtn" type="button">NORMAL</button>
       </label>
       <label class="menu-field">
         <span>PRESET 1 (× POT)</span>
@@ -173,7 +165,7 @@
       <button class="menu-item" id="personasBtn" type="button">REVEAL ARCHETYPES / PERSONAS</button>
       <p class="menu-hint">The toggle shows archetypes on player tiles. The reveal button also opens full persona details.</p>
       <button class="menu-item" id="refreshBtn" type="button">REFRESH APP / CLEAR CACHE</button>
-      <p class="build-tag">BUILD v14</p>
+      <p class="build-tag">BUILD v15</p>
       <button class="menu-item" type="button" data-close="menuOverlay">RESUME</button>
     </div>
   </div>
@@ -264,6 +256,17 @@
     </div>
   </div>
 
+  <!-- Styled choice sheet -->
+  <div class="overlay hidden" id="choiceOverlay">
+    <div class="sheet menu-sheet pixel-panel" role="dialog" aria-label="Choose an option">
+      <div class="sheet-head">
+        <span id="choiceTitle">CHOOSE</span>
+        <button class="pixel-btn close-btn" type="button" data-close="choiceOverlay" aria-label="Close">X</button>
+      </div>
+      <div id="choiceList"></div>
+    </div>
+  </div>
+
   <!-- HUD stats guide -->
   <div class="overlay hidden" id="statsGuideOverlay">
     <div class="sheet tall-sheet pixel-panel" role="dialog" aria-label="HUD stats guide">
@@ -320,7 +323,7 @@
     </div>
   </div>
 
-  <script src="audio.js?v=14"></script>
-  <script src="app.js?v=14"></script>
+  <script src="audio.js?v=15"></script>
+  <script src="app.js?v=15"></script>
 </body>
 </html>

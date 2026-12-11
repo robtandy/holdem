@@ -85,6 +85,22 @@ class GameSession {
     this.capturedHand = this.engine.handNumber;
   }
 
+  assignAiModels() {
+    if (!this.engine) return;
+    const pool = AI.MODELS.filter(function (m) {
+      return m.id !== 'normal' && m.id !== 'random';
+    }).map(function (m) { return m.id; });
+    for (let i = 0; i < this.engine.players.length; i++) {
+      const p = this.engine.players[i];
+      if (p.isHuman) continue;
+      if (this.settings.aiModel === 'random') {
+        p.aiModel = pool[Math.floor(Math.random() * pool.length)];
+      } else {
+        p.aiModel = this.settings.aiModel;
+      }
+    }
+  }
+
   start(settings) {
     this.runId++;
     this.settings = normalizeSettings(settings);
@@ -109,6 +125,7 @@ class GameSession {
       maxRebuysBot: this.settings.rebuys,
       players: players
     });
+    this.assignAiModels();
     this.engine.start();
     this.advance();
   }
@@ -223,7 +240,8 @@ class GameSession {
   }
 
   async chooseAction(p, runId) {
-    if (this.settings.aiModel === 'normal') {
+    const aiModel = p.aiModel || this.settings.aiModel;
+    if (aiModel === 'normal' || aiModel === 'random') {
       return BotBrain.decide(this.engine, p, { iterations: this.engine.community.length === 0 ? 150 : 200 });
     }
 
@@ -232,7 +250,7 @@ class GameSession {
     const prompt = AI.buildPrompt(this.engine, p, history.all(), this);
     try {
       const result = await AI.decideWithAI({
-        model: this.settings.aiModel,
+        model: aiModel,
         apiKey: OPENROUTER_API_KEY,
         prompt: prompt,
         choices: legal.choices,
@@ -337,6 +355,10 @@ class GameSession {
 
     if (msg.type === 'settings') {
       this.settings = normalizeSettings(msg.settings || this.settings);
+      if (this.engine) {
+        this.assignAiModels();
+        this.sendState();
+      }
       this.send({ type: 'settings', settings: this.settings });
       return;
     }

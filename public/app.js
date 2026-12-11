@@ -557,19 +557,48 @@
     sendSettings();
   }
 
-  function populateModelSelects(models) {
+  function renderAiLabels() {
+    const model = state.models.find(function (m) { return m.id === state.aiModel; }) ||
+      state.models[0] || { name: 'Normal (local bots)' };
+    if ($('#startAiBtn')) $('#startAiBtn').textContent = model.name;
+    if ($('#aiModelBtn')) $('#aiModelBtn').textContent = model.name;
+  }
+
+  function populateModels(models) {
     state.models = models && models.length ? models : state.models;
-    const options = state.models.map(function (m) {
-      return '<option value="' + escapeHtml(m.id) + '">' + escapeHtml(m.name) + '</option>';
+    const valid = state.models.some(function (m) { return m.id === state.aiModel; });
+    if (!valid && state.models.length > 1) state.aiModel = 'normal';
+    renderAiLabels();
+  }
+
+  function openChoice(title, options, current, onSelect) {
+    $('#choiceTitle').textContent = title;
+    $('#choiceList').innerHTML = options.map(function (option) {
+      return '<button class="menu-item choice-option' + (option.value === current ? ' active' : '') +
+        '" type="button" data-choice="' + escapeHtml(option.value) + '">' + escapeHtml(option.label) + '</button>';
     }).join('');
-    const start = $('#startAiSelect');
-    const settings = $('#aiModelSelect');
-    if (start) start.innerHTML = options;
-    if (settings) settings.innerHTML = options;
-    const chosen = state.models.some(function (m) { return m.id === state.aiModel; }) ? state.aiModel : 'normal';
-    state.aiModel = chosen;
-    if (start) start.value = chosen;
-    if (settings) settings.value = chosen;
+    $$('#choiceList .choice-option').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const value = btn.getAttribute('data-choice');
+        hideOverlay('choiceOverlay');
+        onSelect(value);
+      });
+    });
+    showOverlay('choiceOverlay');
+  }
+
+  function openAiChoice() {
+    openChoice('OPPONENT AI', state.models.map(function (m) {
+      return { value: m.id, label: m.name };
+    }), state.aiModel, applyAiModel);
+  }
+
+  function openSpeedChoice() {
+    openChoice('PLAY SPEED', [
+      { value: 'fast', label: 'FAST' },
+      { value: 'normal', label: 'NORMAL' },
+      { value: 'slow', label: 'SLOW' }
+    ], state.playSpeed, applyPlaySpeed);
   }
 
   function applyAiModel(value) {
@@ -577,8 +606,7 @@
     if (valid === state.aiModel) return;
     state.aiModel = valid;
     try { localStorage.setItem('holdemAiModel', valid); } catch (err) { void err; }
-    if ($('#startAiSelect')) $('#startAiSelect').value = valid;
-    if ($('#aiModelSelect')) $('#aiModelSelect').value = valid;
+    renderAiLabels();
     sendSettings();
   }
 
@@ -586,6 +614,7 @@
     const next = ['fast', 'normal', 'slow'].indexOf(value) !== -1 ? value : 'normal';
     if (next === state.playSpeed) return;
     state.playSpeed = next;
+    if ($('#speedBtn')) $('#speedBtn').textContent = next.toUpperCase();
     try { localStorage.setItem('holdemSpeed', next); } catch (err) { void err; }
     sendSettings();
     toast('Play speed: ' + next.toUpperCase());
@@ -617,7 +646,7 @@
       let msg;
       try { msg = JSON.parse(ev.data); } catch (err) { return; }
       if (msg.type === 'hello') {
-        if (msg.models) populateModelSelects(msg.models);
+        if (msg.models) populateModels(msg.models);
         $('#startStatus').textContent = state.inLobby ? 'CONNECTED — CHOOSE OPPONENTS' : 'CONNECTED';
         $('#startStatus').className = 'start-status connected';
         return;
@@ -797,12 +826,11 @@
       try { localStorage.setItem('holdemSound', state.soundEnabled ? '1' : '0'); } catch (err) { void err; }
       if (state.soundEnabled) Sound.tap();
     });
-    $('#speedSelect').addEventListener('change', function (e) { applyPlaySpeed(e.target.value); });
-    $('#speedSelect').addEventListener('input', function (e) { applyPlaySpeed(e.target.value); });
+    $('#speedBtn').addEventListener('click', function () { hideOverlay('menuOverlay'); openSpeedChoice(); });
     $('#preset1Input').addEventListener('change', function (e) { setPreset(0, e.target.value); });
     $('#preset2Input').addEventListener('change', function (e) { setPreset(1, e.target.value); });
-    $('#startAiSelect').addEventListener('change', function (e) { applyAiModel(e.target.value); });
-    $('#aiModelSelect').addEventListener('change', function (e) { applyAiModel(e.target.value); });
+    $('#startAiBtn').addEventListener('click', openAiChoice);
+    $('#aiModelBtn').addEventListener('click', function () { hideOverlay('menuOverlay'); openAiChoice(); });
 
     $('#rebuyBtn').addEventListener('click', function () { hideOverlay('rebuyOverlay'); send({ type: 'rebuy', accept: true }); });
     $('#declineRebuyBtn').addEventListener('click', function () { hideOverlay('rebuyOverlay'); send({ type: 'rebuy', accept: false }); });
@@ -859,7 +887,7 @@
       if (sound === '0') { state.soundEnabled = false; $('#soundToggle').checked = false; }
       const speed = localStorage.getItem('holdemSpeed');
       if (speed === 'fast' || speed === 'slow' || speed === 'normal') state.playSpeed = speed;
-      $('#speedSelect').value = state.playSpeed;
+      if ($('#speedBtn')) $('#speedBtn').textContent = state.playSpeed.toUpperCase();
       const p1 = localStorage.getItem('holdemPreset1');
       const p2 = localStorage.getItem('holdemPreset2');
       if (p1 !== null) state.raisePresets[0] = clampPreset(p1);
@@ -884,12 +912,12 @@
     $('#preset2Input').value = String(state.raisePresets[1]);
     updatePresetLabels();
     renderStartChoices();
-    populateModelSelects(state.models);
+    populateModels(state.models);
     Sound.setEnabled(state.soundEnabled);
     updateFullscreenLabel();
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js?v=14', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('sw.js?v=15', { updateViaCache: 'none' })
           .then(function (reg) { reg.update().catch(function () {}); })
           .catch(function () {});
       });
