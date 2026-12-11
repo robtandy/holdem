@@ -220,7 +220,7 @@
     $('#levelInfo').textContent = String(s.level);
     $('#blindInfo').textContent = fmt(s.blinds.sb) + '/' + fmt(s.blinds.bb);
     $('#potValue').textContent = fmt(s.pot);
-    $('#handInfo').textContent = 'HAND ' + s.handNumber + ' · ' + s.playersLeft + ' LEFT';
+    $('#handInfo').textContent = 'HAND #' + s.handNumber + ' · ' + s.playersLeft + ' PLAYERS LEFT';
   }
 
   function renderBoard() {
@@ -917,7 +917,7 @@
     updateFullscreenLabel();
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js?v=17', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('sw.js?v=18', { updateViaCache: 'none' })
           .then(function (reg) { reg.update().catch(function () {}); })
           .catch(function () {});
       });

@@ -18,8 +18,6 @@ const js = ['audio.js', 'app.js']
   .join('\n\n');
 
 css = css
-  .replace(/url\("fonts\/PixelifySans-Regular\.ttf"\)/g, 'url("' + fontData('PixelifySans-Regular.ttf') + '")')
-  .replace(/url\("fonts\/PixelifySans-Bold\.ttf"\)/g, 'url("' + fontData('PixelifySans-Bold.ttf') + '")')
   .replace(/url\("fonts\/VT323-Regular\.ttf"\)/g, 'url("' + fontData('VT323-Regular.ttf') + '")');
 
 html = html

@@ -163,7 +163,6 @@ holdem/
 
 ## Fonts
 
-- **Pixelify Sans** — headings and pixel UI text
-- **VT323** — numbers, status text, and long-form readable text
+- **VT323** — every label, number, heading, card rank, dialog, and long-form text
 
 Both are licensed under the SIL Open Font License. License files are in `public/fonts/`.

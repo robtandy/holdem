@@ -1,23 +1,7 @@
 @font-face {
-  font-family: "Pixelify";
-  src: url("fonts/PixelifySans-Regular.ttf") format("truetype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
   font-family: "VT323";
   src: url("fonts/VT323-Regular.ttf") format("truetype");
   font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Pixelify";
-  src: url("fonts/PixelifySans-Bold.ttf") format("truetype");
-  font-weight: 700;
   font-style: normal;
   font-display: swap;
 }
@@ -35,7 +19,6 @@
   --red: #f87171;
   --blue: #60a5fa;
   --shadow: 4px 4px 0 #000;
-  --font-pixel: "Pixelify", ui-monospace, monospace;
   --font-read: "VT323", ui-monospace, monospace;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -52,7 +35,7 @@ body {
   padding: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: var(--font-pixel);
+  font-family: var(--font-read);
   font-size: 16px;
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
