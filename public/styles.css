@@ -1232,7 +1232,7 @@ input[type="range"] {
 }
 
 .menu-field .choice-trigger {
-  width: 172px;
+  width: 190px;
   margin-left: auto;
 }
 
@@ -1602,4 +1602,13 @@ select,
 .choice-trigger,
 .choice-option {
   font-size: 21px;
+}
+
+
+/* Dialogs and settings use the readable VT323 font throughout. */
+.overlay .sheet,
+.overlay .sheet button,
+.overlay .sheet input,
+.overlay .sheet select {
+  font-family: var(--font-read);
 }

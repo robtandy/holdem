@@ -1243,7 +1243,7 @@ input[type="range"] {
 }
 
 .menu-field .choice-trigger {
-  width: 172px;
+  width: 190px;
   margin-left: auto;
 }
 
@@ -1615,6 +1615,15 @@ select,
   font-size: 21px;
 }
 
+
+/* Dialogs and settings use the readable VT323 font throughout. */
+.overlay .sheet,
+.overlay .sheet button,
+.overlay .sheet input,
+.overlay .sheet select {
+  font-family: var(--font-read);
+}
+
   </style>
 </head>
 <body>
@@ -1768,7 +1777,7 @@ select,
       <button class="menu-item" id="personasBtn" type="button">REVEAL ARCHETYPES / PERSONAS</button>
       <p class="menu-hint">The toggle shows archetypes on player tiles. The reveal button also opens full persona details.</p>
       <button class="menu-item" id="refreshBtn" type="button">REFRESH APP / CLEAR CACHE</button>
-      <p class="build-tag">BUILD v15</p>
+      <p class="build-tag">BUILD v17</p>
       <button class="menu-item" type="button" data-close="menuOverlay">RESUME</button>
     </div>
   </div>
@@ -2956,7 +2965,7 @@ select,
     updateFullscreenLabel();
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js?v=15', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('sw.js?v=17', { updateViaCache: 'none' })
           .then(function (reg) { reg.update().catch(function () {}); })
           .catch(function () {});
       });
