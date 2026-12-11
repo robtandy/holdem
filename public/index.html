@@ -9,10 +9,10 @@
   <meta name="apple-mobile-web-app-title" content="Hold'em">
   <meta name="theme-color" content="#070b14">
   <title>Hold'em Trainer</title>
-  <link rel="manifest" href="manifest.webmanifest?v=11">
+  <link rel="manifest" href="manifest.webmanifest?v=12">
   <link rel="icon" href="icon.svg">
   <link rel="apple-touch-icon" href="icon-180.png">
-  <link rel="stylesheet" href="styles.css?v=11">
+  <link rel="stylesheet" href="styles.css?v=12">
 </head>
 <body>
   <div id="app">
@@ -129,6 +129,10 @@
         <span>SOUND</span>
         <input type="checkbox" id="soundToggle" checked>
       </label>
+      <label class="menu-toggle">
+        <span>SHOW ARCHETYPES</span>
+        <input type="checkbox" id="showArchetypesToggle">
+      </label>
       <label class="menu-field">
         <span>PLAY SPEED</span>
         <select id="speedSelect">
@@ -146,9 +150,9 @@
         <input id="preset2Input" type="number" inputmode="decimal" min="0.1" max="5" step="0.05" value="1">
       </label>
       <p class="menu-hint">Raise presets are pot fractions. Tap one again to add another.</p>
-      <button class="menu-item" id="personasBtn" type="button">REVEAL PLAYER PERSONAS</button>
+      <button class="menu-item" id="personasBtn" type="button">REVEAL ARCHETYPES / PERSONAS</button>
       <button class="menu-item" id="refreshBtn" type="button">REFRESH APP / CLEAR CACHE</button>
-      <p class="build-tag">BUILD v11</p>
+      <p class="build-tag">BUILD v12</p>
       <button class="menu-item" type="button" data-close="menuOverlay">RESUME</button>
     </div>
   </div>
@@ -239,6 +243,19 @@
     </div>
   </div>
 
+  <!-- Long-press player stats -->
+  <div class="overlay hidden" id="playerStatsOverlay">
+    <div class="sheet pixel-panel player-stats-sheet" role="dialog" aria-label="Player stats">
+      <div class="sheet-head">
+        <span id="playerStatsName">PLAYER</span>
+        <button class="pixel-btn close-btn" type="button" data-close="playerStatsOverlay" aria-label="Close">X</button>
+      </div>
+      <div class="player-stats-persona" id="playerStatsPersona"></div>
+      <div class="hud-grid" id="playerStatsGrid"></div>
+      <button class="pixel-btn btn-call btn-wide" type="button" data-close="playerStatsOverlay">GOT IT</button>
+    </div>
+  </div>
+
   <!-- AI / connection error -->
   <div class="overlay center hidden" id="errorOverlay">
     <div class="sheet center-sheet pixel-panel" role="dialog" aria-label="Game error">
@@ -260,7 +277,7 @@
     </div>
   </div>
 
-  <script src="audio.js?v=11"></script>
-  <script src="app.js?v=11"></script>
+  <script src="audio.js?v=12"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>

@@ -21,6 +21,7 @@
     started: false,
     pendingAction: false,
     soundEnabled: true,
+    showArchetypes: false,
     playSpeed: 'normal',
     aiModel: 'normal',
     models: [{ id: 'normal', name: 'Normal (local bots)' }],
@@ -192,7 +193,10 @@
     else if (s.phase === 'preflop' && s.bbIndex === p.id) badges += '<span class="badge">BB</span>';
 
     const bet = p.betThisRound > 0 ? '<span class="bot-bet">' + fmt(p.betThisRound) + '</span>' : '<span class="bot-bet"></span>';
-    return '<div class="bot-head"><span class="bot-name">' + escapeHtml(p.name) + '</span></div>' +
+    const archetype = state.showArchetypes && p.persona
+      ? '<span class="bot-archetype">' + escapeHtml(p.persona.label) + '</span>'
+      : '';
+    return '<div class="bot-head"><span class="bot-name">' + escapeHtml(p.name) + '</span>' + archetype + '</div>' +
       '<div class="bot-sub"><span class="bot-badges">' + badges + '</span>' +
       '<span class="bot-stack">' + fmt(p.chips) + '</span></div>' +
       '<div class="bot-cards">' + holeCardsHTML(p) + '</div>' +
@@ -236,18 +240,19 @@
     $('#opponents').innerHTML = topIds.map(function (id) {
       const p = byId[id];
       if (!p) return '';
-      return '<div class="' + playerClass(p, s, 'bot') + '">' + playerInnerHTML(p, s) + '</div>';
+      return '<div class="' + playerClass(p, s, 'bot') + '" data-player-id="' + p.id + '">' + playerInnerHTML(p, s) + '</div>';
     }).join('');
 
     const left = byId[leftId];
     const right = byId[rightId];
-    $('#leftBot').innerHTML = left ? '<div class="' + playerClass(left, s, 'bot') + '">' + playerInnerHTML(left, s) + '</div>' : '';
-    $('#rightBot').innerHTML = right ? '<div class="' + playerClass(right, s, 'bot') + '">' + playerInnerHTML(right, s) + '</div>' : '';
+    $('#leftBot').innerHTML = left ? '<div class="' + playerClass(left, s, 'bot') + '" data-player-id="' + left.id + '">' + playerInnerHTML(left, s) + '</div>' : '';
+    $('#rightBot').innerHTML = right ? '<div class="' + playerClass(right, s, 'bot') + '" data-player-id="' + right.id + '">' + playerInnerHTML(right, s) + '</div>' : '';
 
     const human = byId[0];
     const panel = $('#humanPanel');
     if (human) {
       panel.className = playerClass(human, s, 'human-panel pixel-panel');
+      panel.dataset.playerId = String(human.id);
       panel.innerHTML = playerInnerHTML(human, s);
     }
   }
@@ -289,6 +294,35 @@
     if (logPanel && wasNearBottom) logPanel.scrollTop = logPanel.scrollHeight;
   }
 
+  function hudGridHTML(hud, compact) {
+    const pct = function (v) { return Math.round(Number(v) || 0) + '%'; };
+    const af = hud.af == null ? '∞' : Number(hud.af).toFixed(1);
+    const items = [
+      ['VPIP', pct(hud.vpip)],
+      ['PFR', pct(hud.pfr)],
+      ['AF', af],
+      ['3BET', pct(hud.threeBet)],
+      [compact ? 'FOLD 3B' : 'FOLD 3BET', pct(hud.foldToThreeBet)],
+      [compact ? '4BET' : '4BET RATIO', Number(hud.fourBetRatio || 0).toFixed(1)],
+      ['ATS', pct(hud.ats)],
+      [compact ? 'FOLD STL' : 'FOLD STEAL', pct(hud.foldToSteal)]
+    ];
+    return items.map(function (item) {
+      return '<div class="hud-stat"><span>' + item[0] + '</span><b>' + item[1] + '</b></div>';
+    }).join('');
+  }
+
+  function showPlayerStats(playerId) {
+    const s = state.server;
+    if (!s) return;
+    const p = s.players.find(function (q) { return q.id === playerId; });
+    if (!p) return;
+    $('#playerStatsName').textContent = p.name;
+    $('#playerStatsPersona').textContent = p.persona.label + ' — ' + p.persona.description;
+    $('#playerStatsGrid').innerHTML = hudGridHTML(p.hud, false);
+    showOverlay('playerStatsOverlay');
+  }
+
   function renderSummary() {
     const s = state.server;
     const summary = s.summary;
@@ -310,19 +344,11 @@
     $('#gameOverTitle').textContent = title;
     $('#gameOverText').textContent = text;
     $('#summaryList').innerHTML = summary.rows.map(function (p) {
-      const netClass = p.net > 0 ? 'positive' : p.net < 0 ? 'negative' : '';
-      return '<div class="summary-row' + (p.place === 1 ? ' is-winner' : '') + '">' +
+      return '<div class="summary-card' + (p.place === 1 ? ' is-winner' : '') + '">' +
         '<div class="summary-top"><span class="summary-place">#' + p.place + '</span>' +
         '<span class="summary-name">' + escapeHtml(p.name) + '</span>' +
-        '<span class="summary-persona">' + escapeHtml(p.persona) + '</span></div>' +
-        '<div class="summary-stats">' +
-          '<span>CHIPS <b>' + fmt(p.chips) + '</b></span>' +
-          '<span>NET <b class="' + netClass + '">' + (p.net > 0 ? '+' : '') + fmt(p.net) + '</b></span>' +
-          '<span>HANDS <b>' + p.stats.handsPlayed + '</b></span>' +
-          '<span>POTS <b>' + p.stats.potsWon + '</b></span>' +
-          '<span>SHOWDOWNS <b>' + p.stats.showdowns + '</b></span>' +
-          '<span>REBUYS <b>' + Math.max(0, p.buyIns - 1) + '</b></span>' +
-        '</div></div>';
+        '<span class="summary-persona">— ' + escapeHtml(p.persona) + '</span></div>' +
+        '<div class="hud-grid">' + hudGridHTML(p.hud, true) + '</div></div>';
     }).join('');
   }
 
@@ -668,7 +694,20 @@
     });
     $('#rankingsBtn').addEventListener('click', function () { hideOverlay('menuOverlay'); showOverlay('rankingsOverlay'); });
     $('#helpBtn').addEventListener('click', function () { hideOverlay('menuOverlay'); showOverlay('helpOverlay'); });
-    $('#personasBtn').addEventListener('click', function () { hideOverlay('menuOverlay'); showPersonas(); showOverlay('personasOverlay'); });
+    $('#personasBtn').addEventListener('click', function () {
+      state.showArchetypes = true;
+      try { localStorage.setItem('holdemShowArchetypes', '1'); } catch (err) { void err; }
+      $('#showArchetypesToggle').checked = true;
+      render();
+      hideOverlay('menuOverlay');
+      showPersonas();
+      showOverlay('personasOverlay');
+    });
+    $('#showArchetypesToggle').addEventListener('change', function (e) {
+      state.showArchetypes = e.target.checked;
+      try { localStorage.setItem('holdemShowArchetypes', state.showArchetypes ? '1' : '0'); } catch (err) { void err; }
+      render();
+    });
     $('#fullscreenBtn').addEventListener('click', function () { hideOverlay('menuOverlay'); toggleFullscreen(); });
     $('#refreshBtn').addEventListener('click', function () {
       toast('Refreshing app…');
@@ -712,6 +751,35 @@
     $('#errorNewGameBtn').addEventListener('click', function () { hideOverlay('errorOverlay'); startGame(); });
     $('#restartBtn').addEventListener('click', function () { hideOverlay('gameOverOverlay'); startGame(); });
 
+    let pressTimer = null;
+    let pressId = null;
+    let pressX = 0;
+    let pressY = 0;
+    function clearPress() {
+      clearTimeout(pressTimer);
+      pressTimer = null;
+    }
+    document.addEventListener('pointerdown', function (e) {
+      const tile = e.target.closest && e.target.closest('[data-player-id]');
+      if (!tile) return;
+      pressId = Number(tile.getAttribute('data-player-id'));
+      pressX = e.clientX;
+      pressY = e.clientY;
+      clearPress();
+      pressTimer = setTimeout(function () {
+        pressTimer = null;
+        showPlayerStats(pressId);
+      }, 550);
+    }, { passive: true });
+    document.addEventListener('pointerup', clearPress);
+    document.addEventListener('pointercancel', clearPress);
+    document.addEventListener('pointermove', function (e) {
+      if (pressTimer && (Math.abs(e.clientX - pressX) > 10 || Math.abs(e.clientY - pressY) > 10)) clearPress();
+    }, { passive: true });
+    document.addEventListener('contextmenu', function (e) {
+      if (e.target.closest && e.target.closest('[data-player-id]')) e.preventDefault();
+    });
+
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
       $$('.overlay:not(.hidden)').forEach(function (el) {
@@ -739,6 +807,9 @@
       if (p2 !== null) state.raisePresets[1] = clampPreset(p2);
       const ai = localStorage.getItem('holdemAiModel');
       if (ai) state.aiModel = ai;
+      const showArch = localStorage.getItem('holdemShowArchetypes');
+      if (showArch === '1') state.showArchetypes = true;
+      $('#showArchetypesToggle').checked = state.showArchetypes;
     } catch (err) { void err; }
     $('#preset1Input').value = String(state.raisePresets[0]);
     $('#preset2Input').value = String(state.raisePresets[1]);
@@ -748,7 +819,7 @@
     updateFullscreenLabel();
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js?v=11', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('sw.js?v=12', { updateViaCache: 'none' })
           .then(function (reg) { reg.update().catch(function () {}); })
           .catch(function () {});
       });

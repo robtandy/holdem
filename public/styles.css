@@ -267,9 +267,24 @@ button {
 
 .bot-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 3px;
+  gap: 2px 3px;
   min-width: 0;
+}
+
+.bot-archetype {
+  font-family: var(--font-read);
+  font-size: 12px;
+  line-height: 1;
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+.bot,
+.human-panel {
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .bot-sub {
@@ -597,6 +612,137 @@ button {
   width: 100%;
 }
 
+
+.summary-sheet {
+  max-width: 520px;
+  text-align: left;
+}
+
+.summary-sheet h2,
+.summary-sheet > p {
+  text-align: center;
+}
+
+.summary-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 10px 0 6px;
+}
+
+.summary-card {
+  min-width: 0;
+  padding: 6px 7px 7px;
+  background: var(--panel-3);
+  border: 2px solid var(--line);
+}
+
+.summary-card.is-winner {
+  border-color: var(--green);
+  box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.2);
+}
+
+.summary-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 4px;
+  min-width: 0;
+}
+
+.summary-place {
+  flex: 0 0 auto;
+  font-family: var(--font-read);
+  font-size: 16px;
+  color: var(--gold);
+}
+
+.summary-name {
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.summary-persona {
+  flex: 0 0 100%;
+  font-family: var(--font-read);
+  font-size: 14px;
+  line-height: 1.05;
+  color: var(--gold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 7px;
+  margin-top: 5px;
+}
+
+.hud-stat {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 3px;
+  min-width: 0;
+  font-family: var(--font-read);
+  font-size: 14px;
+  line-height: 1.1;
+  color: var(--muted);
+}
+
+.hud-stat span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-stat b {
+  flex: 0 0 auto;
+  color: var(--text);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.player-stats-sheet {
+  max-width: 430px;
+}
+
+.player-stats-persona {
+  margin: -4px 0 8px;
+  font-family: var(--font-read);
+  font-size: 18px;
+  color: var(--gold);
+}
+
+.player-stats-sheet .hud-grid {
+  gap: 5px 14px;
+  margin: 8px 0 4px;
+}
+
+.player-stats-sheet .hud-stat {
+  font-size: 17px;
+}
+
+@media (max-width: 360px) {
+  .summary-list {
+    grid-template-columns: 1fr;
+  }
+  .summary-name {
+    font-size: 18px;
+  }
+  .summary-persona {
+    font-size: 15px;
+  }
+  .hud-stat {
+    font-size: 15px;
+  }
+}
 
 /* ── Log / controls ──────────────────────────────────────── */
 

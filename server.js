@@ -152,6 +152,7 @@ class GameSession {
             ? { label: 'Human', description: 'You choose your own actions.' }
             : { label: p.profile ? p.profile.label : 'Balanced', description: AI.profileDescription(p.profile) },
           stats: p.stats,
+          hud: game.getHudStats(p),
           buyIns: p.buyIns,
           rebuys: p.rebuys
         };
@@ -182,7 +183,8 @@ class GameSession {
           chips: p.chips,
           net: p.chips - buyIns * game.config.startingStack,
           buyIns: buyIns,
-          stats: p.stats
+          stats: p.stats,
+          hud: game.getHudStats(p)
         };
       })
     };

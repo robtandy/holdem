@@ -71,8 +71,22 @@
           potsWon: 0,
           showdowns: 0,
           chipsWon: 0,
-          biggestPot: 0
+          biggestPot: 0,
+          vpipHands: 0,
+          pfrHands: 0,
+          threeBetOpportunities: 0,
+          threeBets: 0,
+          foldToThreeBetOpportunities: 0,
+          foldToThreeBets: 0,
+          fourBets: 0,
+          stealOpportunities: 0,
+          stealAttempts: 0,
+          foldToStealOpportunities: 0,
+          foldToSteals: 0,
+          postflopBetsRaises: 0,
+          postflopCalls: 0
         },
+        handHud: null,
         rebuys: isHuman ? 2 : 1,
         hole: [],
         folded: false,
@@ -124,7 +138,7 @@
       p.eliminated = false;
       p.eliminatedHand = null;
       p.winAmount = 0;
-      p.stats = { handsPlayed: 0, handsWon: 0, potsWon: 0, showdowns: 0, chipsWon: 0, biggestPot: 0 };
+      p.stats = { handsPlayed: 0, handsWon: 0, potsWon: 0, showdowns: 0, chipsWon: 0, biggestPot: 0, vpipHands: 0, pfrHands: 0, threeBetOpportunities: 0, threeBets: 0, foldToThreeBetOpportunities: 0, foldToThreeBets: 0, fourBets: 0, stealOpportunities: 0, stealAttempts: 0, foldToStealOpportunities: 0, foldToSteals: 0, postflopBetsRaises: 0, postflopCalls: 0 };
     });
     for (let i = 0; i < this.players.length; i++) {
       const p = this.players[i];
@@ -206,6 +220,59 @@
       if (!this.players[j].eliminated) return j;
     }
     return fromIndex;
+  };
+
+  HoldemGame.prototype.prevActiveIndex = function (fromIndex) {
+    const n = this.players.length;
+    for (let i = 1; i <= n; i++) {
+      const j = (fromIndex - i + n) % n;
+      if (!this.players[j].eliminated) return j;
+    }
+    return fromIndex;
+  };
+
+  HoldemGame.prototype.isStealPosition = function (id) {
+    return id === this.buttonIndex || id === this.sbIndex || id === this.prevActiveIndex(this.buttonIndex);
+  };
+
+  HoldemGame.prototype.commitHud = function () {
+    if (this.hudCommitted) return;
+    this.hudCommitted = true;
+    for (let i = 0; i < this.players.length; i++) {
+      const p = this.players[i];
+      const h = p.handHud;
+      const s = p.stats;
+      if (!h) continue;
+      if (h.vpip) s.vpipHands++;
+      if (h.pfr) s.pfrHands++;
+      if (h.threeBetOpportunity) s.threeBetOpportunities++;
+      if (h.threeBet) s.threeBets++;
+      if (h.foldToThreeBetOpportunity) s.foldToThreeBetOpportunities++;
+      if (h.foldToThreeBet) s.foldToThreeBets++;
+      if (h.fourBet) s.fourBets++;
+      if (h.stealOpportunity) s.stealOpportunities++;
+      if (h.stealAttempt) s.stealAttempts++;
+      if (h.foldToStealOpportunity) s.foldToStealOpportunities++;
+      if (h.foldToSteal) s.foldToSteals++;
+      s.postflopBetsRaises += h.postflopBets;
+      s.postflopCalls += h.postflopCalls;
+    }
+  };
+
+  HoldemGame.prototype.getHudStats = function (p) {
+    const s = p.stats;
+    const hands = s.handsPlayed || 0;
+    return {
+      hands: hands,
+      vpip: hands ? s.vpipHands / hands * 100 : 0,
+      pfr: hands ? s.pfrHands / hands * 100 : 0,
+      af: s.postflopCalls ? s.postflopBetsRaises / s.postflopCalls : (s.postflopBetsRaises ? null : 0),
+      threeBet: s.threeBetOpportunities ? s.threeBets / s.threeBetOpportunities * 100 : 0,
+      foldToThreeBet: s.foldToThreeBetOpportunities ? s.foldToThreeBets / s.foldToThreeBetOpportunities * 100 : 0,
+      fourBetRatio: hands ? s.fourBets / hands * 100 : 0,
+      ats: s.stealOpportunities ? s.stealAttempts / s.stealOpportunities * 100 : 0,
+      foldToSteal: s.foldToStealOpportunities ? s.foldToSteals / s.foldToStealOpportunities * 100 : 0
+    };
   };
 
   HoldemGame.prototype.needsAction = function (p) {
@@ -317,6 +384,11 @@
     this.showdownReveal = false;
     this.winners = [];
     this.actingIndex = -1;
+    this.hudCommitted = false;
+    this.preflopRaiseCount = 0;
+    this.preflopVoluntaryCalls = 0;
+    this.stealRaised = false;
+    this.stealRaiserId = null;
 
     for (let i = 0; i < this.players.length; i++) {
       const p = this.players[i];
@@ -330,6 +402,22 @@
       p.winAmount = 0;
       p.winningHand = null;
       p.showdownHand = null;
+      p.handHud = {
+        vpip: false,
+        pfr: false,
+        threeBetOpportunity: false,
+        threeBet: false,
+        foldToThreeBetOpportunity: false,
+        foldToThreeBet: false,
+        fourBetOpportunity: false,
+        fourBet: false,
+        stealOpportunity: false,
+        stealAttempt: false,
+        foldToStealOpportunity: false,
+        foldToSteal: false,
+        postflopBets: 0,
+        postflopCalls: 0
+      };
     }
 
     this.deck = Poker.shuffle(Poker.makeDeck());
@@ -409,11 +497,31 @@
     const toCall = Math.min(Math.max(0, this.currentBet - p.betThisRound), p.chips);
     let recordAmount = 0;
     let recordPaid = 0;
+    const wasPreflop = this.phase === 'preflop';
+    const raisesBefore = this.preflopRaiseCount;
+    const facingOpen = wasPreflop && raisesBefore === 1;
+    const facingThreeBet = wasPreflop && raisesBefore === 2;
+    const facingSteal = wasPreflop && this.stealRaised && p.id !== this.stealRaiserId &&
+      (p.id === this.sbIndex || p.id === this.bbIndex);
+
+    if (wasPreflop && p.handHud) {
+      if (facingOpen) p.handHud.threeBetOpportunity = true;
+      if (facingThreeBet) {
+        p.handHud.foldToThreeBetOpportunity = true;
+        p.handHud.fourBetOpportunity = true;
+      }
+      if (facingSteal) p.handHud.foldToStealOpportunity = true;
+      if (this.preflopRaiseCount === 0 && this.preflopVoluntaryCalls === 0 && this.isStealPosition(p.id)) {
+        p.handHud.stealOpportunity = true;
+      }
+    }
 
     if (action === 'fold') {
       p.folded = true;
       p.lastAction = 'Fold';
       p.hasActed = true;
+      if (wasPreflop && facingThreeBet && p.handHud) p.handHud.foldToThreeBet = true;
+      if (wasPreflop && facingSteal && p.handHud) p.handHud.foldToSteal = true;
     } else if (action === 'check') {
       if (toCall > 0) return false;
       p.lastAction = 'Check';
@@ -428,6 +536,12 @@
         recordPaid = paid;
         p.lastAction = p.allIn ? 'All-in ' + paid : 'Call ' + paid;
         p.hasActed = true;
+        if (wasPreflop && p.handHud) {
+          p.handHud.vpip = true;
+          this.preflopVoluntaryCalls++;
+        } else if (p.handHud) {
+          p.handHud.postflopCalls++;
+        }
         this.addLog(p.name + ' ' + verb(p, 'call') + ' ' + paid + '.');
       }
     } else if (action === 'raise' || action === 'bet') {
@@ -452,6 +566,21 @@
       p.lastAction = p.allIn
         ? 'All-in ' + this.currentBet
         : (prevBet === 0 ? 'Bet ' + this.currentBet : 'Raise to ' + this.currentBet);
+
+      if (wasPreflop && p.handHud) {
+        p.handHud.vpip = true;
+        p.handHud.pfr = true;
+        if (raisesBefore === 1) p.handHud.threeBet = true;
+        if (raisesBefore === 2) p.handHud.fourBet = true;
+        if (this.preflopRaiseCount === 0 && p.handHud.stealOpportunity) {
+          p.handHud.stealAttempt = true;
+          this.stealRaised = true;
+          this.stealRaiserId = p.id;
+        }
+        this.preflopRaiseCount++;
+      } else if (p.handHud) {
+        p.handHud.postflopBets++;
+      }
 
       // A full raise re-opens the action for everyone else.
       for (let i = 0; i < this.players.length; i++) {
@@ -615,6 +744,7 @@
 
   HoldemGame.prototype.showdown = function () {
     if (this.handOver) return;
+    this.commitHud();
     while (this.community.length < 5) this.community.push(this.deck.pop());
 
     this.phase = 'showdown';
@@ -713,6 +843,7 @@
   };
 
   HoldemGame.prototype.endHandByFold = function (winner) {
+    this.commitHud();
     this.phase = 'showdown';
     this.handOver = true;
     this.actingIndex = -1;

@@ -16,8 +16,10 @@ The browser renders state and sends actions over a WebSocket. It does **not** ma
 - **Coach-free UI**: the table log owns the full lower panel
 - **Custom raise presets**: two pot fractions, cumulative taps
 - **Fast/Normal/Slow speed** for bot pacing
-- **Persona reveal** in Settings
-- **Tournament summary** with standings, net, hands, pots, showdowns, rebuys, and personas
+- **8 HUD stats** per player: VPIP, PFR, AF, 3Bet, Fold to 3Bet, 4Bet Ratio, ATS, Fold to Steal
+- **Long-press player tiles** during play to see current HUD stats and persona
+- **Persona reveal** in Settings; optional archetype labels directly on player tiles
+- **Tournament summary grid** for all 6 players with name, archetype, and the 8 HUD stats
 - **Persistent game histories** used by AI opponents to profile past play
 - Tiny synthesized tap/deal/bet sounds
 
