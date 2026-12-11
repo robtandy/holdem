@@ -41,7 +41,11 @@ function normalizeSettings(input) {
   const presets = Array.isArray(input.presets) && input.presets.length === 2
     ? input.presets.map(function (v) { return Math.max(0.1, Math.min(5, Number(v) || 1)); })
     : [0.5, 1];
-  return { aiModel: aiModel, speed: speed, presets: presets };
+  const startingStack = [500, 1000, 1500, 2000].indexOf(Number(input.startingStack)) !== -1
+    ? Number(input.startingStack) : 1500;
+  const rebuys = [0, 1, 2].indexOf(Number(input.rebuys)) !== -1
+    ? Number(input.rebuys) : 2;
+  return { aiModel: aiModel, speed: speed, presets: presets, startingStack: startingStack, rebuys: rebuys };
 }
 
 class GameSession {
@@ -99,10 +103,10 @@ class GameSession {
     const players = [{ name: 'You', isHuman: true, style: 'balanced' }].concat(botPlayers);
 
     this.engine = new HoldemGame({
-      startingStack: 1500,
+      startingStack: this.settings.startingStack,
       blindIncreaseEvery: 8,
-      maxRebuysHuman: 2,
-      maxRebuysBot: 1,
+      maxRebuysHuman: this.settings.rebuys,
+      maxRebuysBot: this.settings.rebuys,
       players: players
     });
     this.engine.start();

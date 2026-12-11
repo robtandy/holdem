@@ -378,8 +378,8 @@ button {
 }
 
 .badge.dealer {
-  width: 24px;
-  height: 24px;
+  width: 30px;
+  height: 30px;
   padding: 0;
   background: #f8fafc;
   border-radius: 50%;
@@ -390,7 +390,7 @@ button {
 .board-panel {
   position: relative;
   flex: 0 0 auto;
-  padding: 20px 3px 3px;
+  padding: 28px 3px 3px;
 }
 
 .board-head {
@@ -612,6 +612,42 @@ button {
   width: 100%;
 }
 
+
+.stats-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.stats-guide-row {
+  padding: 6px 8px;
+  background: var(--panel-3);
+  border: 2px solid var(--line);
+}
+
+.stats-guide-name {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-family: var(--font-read);
+  font-size: 21px;
+  color: var(--gold);
+}
+
+.stats-guide-name span {
+  color: var(--muted);
+  font-size: 21px;
+}
+
+.stats-guide-row p {
+  margin: 3px 0 0;
+  font-family: var(--font-read);
+  font-size: 21px;
+  line-height: 1.15;
+  color: #dbeafe;
+}
 
 .summary-sheet {
   max-width: 520px;
@@ -1114,6 +1150,55 @@ input[type="range"] {
   text-align: center;
 }
 
+.start-options {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 8px 0;
+}
+
+.start-option {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.start-option-label {
+  font-family: var(--font-read);
+  font-size: 21px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  text-align: left;
+}
+
+.start-choice-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.start-choice-row.rebuys {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.choice-btn {
+  min-height: 44px;
+  padding: 0 2px;
+  border: 2px solid var(--line);
+  background: var(--panel-3);
+  color: var(--text);
+  box-shadow: 3px 3px 0 #000;
+  font-family: var(--font-read);
+  font-size: 21px;
+  font-weight: 400;
+}
+
+.choice-btn.active {
+  border-color: var(--gold);
+  background: #a16207;
+  color: #fff;
+}
+
 .start-field {
   display: flex;
   flex-direction: column;
@@ -1390,5 +1475,85 @@ input[type="range"] {
   }
   .log-panel {
     display: none;
+  }
+}
+
+
+/* ── Readability floor ───────────────────────────────────── */
+/* No user-facing text smaller than the table-log entry size (21px). */
+body,
+button,
+input,
+select,
+.start-kicker,
+.start-field span,
+.start-field select,
+.start-status,
+.start-option-label,
+.choice-btn,
+.stats-guide-name,
+.stats-guide-name span,
+.stats-guide-row p,
+.menu-section-label,
+.menu-field,
+.menu-field input,
+.menu-field select,
+.menu-field .ai-model-select,
+.menu-hint,
+.menu-item,
+.menu-toggle,
+.build-tag,
+.sheet-head,
+.center-sheet p,
+.small-note,
+.rankings,
+.help-content,
+.help-content h3,
+.persona-name,
+.persona-tag,
+.persona-desc,
+.toast,
+.raise-amount small,
+.hud-label,
+.hand-line,
+.bot-name,
+.bot-archetype,
+.bot-foot,
+.bot-action,
+.badge,
+.board-head,
+.pot-line,
+.human-name,
+.human-action,
+.human-bet,
+.summary-place,
+.summary-name,
+.summary-persona,
+.hud-stat,
+.player-stats-persona,
+.player-stats-sheet .hud-stat,
+.preset-row .pixel-btn {
+  font-size: 21px;
+}
+
+/* Keep the archetype after the name, but on its own line when space is tight. */
+.bot-archetype {
+  flex: 0 0 100%;
+  line-height: 1.05;
+}
+
+.menu-field {
+  flex-wrap: wrap;
+}
+
+.menu-field input,
+.menu-field select {
+  margin-left: auto;
+}
+
+/* One-column summary cards on phones so 21px HUD labels never truncate. */
+@media (max-width: 520px) {
+  .summary-list {
+    grid-template-columns: 1fr;
   }
 }

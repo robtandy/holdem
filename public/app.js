@@ -27,6 +27,8 @@
     aiModel: 'normal',
     models: [{ id: 'normal', name: 'Normal (local bots)' }],
     raisePresets: [0.5, 1],
+    startingStack: 1500,
+    rebuys: 2,
     presetAccum: 0,
     raiseLegal: null,
     raiseValue: 0,
@@ -374,7 +376,8 @@
     }
     const human = s.players[0];
     const left = human ? human.rebuys : 0;
-    $('#rebuyText').textContent = 'Rebuy for 1,500 chips? ' + left + ' rebuy' + (left === 1 ? '' : 's') + ' left.';
+    const stack = (s.settings && s.settings.startingStack) || state.startingStack;
+    $('#rebuyText').textContent = 'Rebuy for ' + fmt(stack) + ' chips? ' + left + ' rebuy' + (left === 1 ? '' : 's') + ' left.';
     showOverlay('rebuyOverlay');
   }
 
@@ -416,7 +419,24 @@
   }
 
   function collectSettings() {
-    return { aiModel: state.aiModel, speed: state.playSpeed, presets: state.raisePresets };
+    return {
+      aiModel: state.aiModel,
+      speed: state.playSpeed,
+      presets: state.raisePresets,
+      startingStack: state.startingStack,
+      rebuys: state.rebuys
+    };
+  }
+
+  function renderStartChoices() {
+    $$('#chipChoices .choice-btn').forEach(function (btn) {
+      btn.classList.toggle('active', Number(btn.getAttribute('data-chips')) === state.startingStack);
+    });
+    $$('#rebuyChoices .choice-btn').forEach(function (btn) {
+      btn.classList.toggle('active', Number(btn.getAttribute('data-rebuys')) === state.rebuys);
+    });
+    const summary = $('#startSummary');
+    if (summary) summary.textContent = '5 bots · ' + fmt(state.startingStack) + ' chips · ' + state.rebuys + ' rebuy' + (state.rebuys === 1 ? '' : 's');
   }
 
   function sendSettings() {
@@ -434,6 +454,7 @@
     state.lastPot = 0;
     hideAllOverlays();
     showOverlay('startOverlay');
+    renderStartChoices();
     $('#startStatus').textContent = state.connected ? 'CONNECTED — CHOOSE OPPONENTS' : 'CONNECTING…';
     $('#startStatus').className = 'start-status ' + (state.connected ? 'connected' : '');
     if (state.connected) send({ type: 'lobby' });
@@ -713,6 +734,23 @@
       hideOverlay('menuOverlay');
       showLobby();
     });
+    $('#statsGuideBtn').addEventListener('click', function () { hideOverlay('menuOverlay'); showOverlay('statsGuideOverlay'); });
+    $$('#chipChoices .choice-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.startingStack = Number(btn.getAttribute('data-chips'));
+        try { localStorage.setItem('holdemStartingStack', String(state.startingStack)); } catch (err) { void err; }
+        renderStartChoices();
+        sendSettings();
+      });
+    });
+    $$('#rebuyChoices .choice-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.rebuys = Number(btn.getAttribute('data-rebuys'));
+        try { localStorage.setItem('holdemRebuys', String(state.rebuys)); } catch (err) { void err; }
+        renderStartChoices();
+        sendSettings();
+      });
+    });
     $('#rankingsBtn').addEventListener('click', function () { hideOverlay('menuOverlay'); showOverlay('rankingsOverlay'); });
     $('#helpBtn').addEventListener('click', function () { hideOverlay('menuOverlay'); showOverlay('helpOverlay'); });
     $('#personasBtn').addEventListener('click', function () {
@@ -828,6 +866,16 @@
       if (p2 !== null) state.raisePresets[1] = clampPreset(p2);
       const ai = localStorage.getItem('holdemAiModel');
       if (ai) state.aiModel = ai;
+      const storedStack = localStorage.getItem('holdemStartingStack');
+      if (storedStack !== null) {
+        const stack = Number(storedStack);
+        if ([500, 1000, 1500, 2000].indexOf(stack) !== -1) state.startingStack = stack;
+      }
+      const storedRebuys = localStorage.getItem('holdemRebuys');
+      if (storedRebuys !== null) {
+        const rebuys = Number(storedRebuys);
+        if ([0, 1, 2].indexOf(rebuys) !== -1) state.rebuys = rebuys;
+      }
       const showArch = localStorage.getItem('holdemShowArchetypes');
       if (showArch === '1') state.showArchetypes = true;
       $('#showArchetypesToggle').checked = state.showArchetypes;
@@ -835,12 +883,13 @@
     $('#preset1Input').value = String(state.raisePresets[0]);
     $('#preset2Input').value = String(state.raisePresets[1]);
     updatePresetLabels();
+    renderStartChoices();
     populateModelSelects(state.models);
     Sound.setEnabled(state.soundEnabled);
     updateFullscreenLabel();
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js?v=13', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('sw.js?v=14', { updateViaCache: 'none' })
           .then(function (reg) { reg.update().catch(function () {}); })
           .catch(function () {});
       });

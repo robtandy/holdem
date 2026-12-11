@@ -17,6 +17,7 @@ The browser renders state and sends actions over a WebSocket. It does **not** ma
 - **Custom raise presets**: two pot fractions, cumulative taps
 - **Fast/Normal/Slow speed** for bot pacing
 - **8 HUD stats** per player: VPIP, PFR, AF, 3Bet, Fold to 3Bet, 4Bet Ratio, ATS, Fold to Steal
+- **Stats Guide** in Settings explains all eight stats and the 6-max ideals
 - **Long-press player tiles** during play to see current HUD stats and persona
 - **Persona reveal** in Settings; optional archetype labels directly on player tiles
 - **Tournament summary grid** for all 6 players with name, archetype, and the 8 HUD stats

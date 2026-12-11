@@ -9,10 +9,10 @@
   <meta name="apple-mobile-web-app-title" content="Hold'em">
   <meta name="theme-color" content="#070b14">
   <title>Hold'em Trainer</title>
-  <link rel="manifest" href="manifest.webmanifest?v=13">
+  <link rel="manifest" href="manifest.webmanifest?v=14">
   <link rel="icon" href="icon.svg">
   <link rel="apple-touch-icon" href="icon-180.png">
-  <link rel="stylesheet" href="styles.css?v=13">
+  <link rel="stylesheet" href="styles.css?v=14">
 </head>
 <body>
   <div id="app">
@@ -74,7 +74,26 @@
     <div class="sheet center-sheet pixel-panel start-sheet" role="dialog" aria-label="Start game">
       <div class="start-kicker">TEXAS HOLD'EM</div>
       <h2>HOLD'EM TRAINER</h2>
-      <p>5 bots · 1,500 chips</p>
+      <p id="startSummary">5 bots · 1,500 chips · 2 rebuys</p>
+      <div class="start-options">
+        <div class="start-option">
+          <span class="start-option-label">STARTING CHIPS</span>
+          <div class="start-choice-row" id="chipChoices">
+            <button class="choice-btn" type="button" data-chips="500">500</button>
+            <button class="choice-btn" type="button" data-chips="1000">1,000</button>
+            <button class="choice-btn" type="button" data-chips="1500">1,500</button>
+            <button class="choice-btn" type="button" data-chips="2000">2,000</button>
+          </div>
+        </div>
+        <div class="start-option">
+          <span class="start-option-label">REBUYS PER PLAYER</span>
+          <div class="start-choice-row rebuys" id="rebuyChoices">
+            <button class="choice-btn" type="button" data-rebuys="0">0</button>
+            <button class="choice-btn" type="button" data-rebuys="1">1</button>
+            <button class="choice-btn" type="button" data-rebuys="2">2</button>
+          </div>
+        </div>
+      </div>
       <label class="start-field">
         <span>OPPONENT AI</span>
         <select id="startAiSelect">
@@ -130,7 +149,7 @@
         <input type="checkbox" id="soundToggle" checked>
       </label>
       <label class="menu-toggle">
-        <span>SHOW ARCHETYPES</span>
+        <span>ARCHETYPES ON TILES</span>
         <input type="checkbox" id="showArchetypesToggle">
       </label>
       <label class="menu-field">
@@ -150,9 +169,11 @@
         <input id="preset2Input" type="number" inputmode="decimal" min="0.1" max="5" step="0.05" value="1">
       </label>
       <p class="menu-hint">Raise presets are pot fractions. Tap one again to add another.</p>
+      <button class="menu-item" id="statsGuideBtn" type="button">STATS GUIDE</button>
       <button class="menu-item" id="personasBtn" type="button">REVEAL ARCHETYPES / PERSONAS</button>
+      <p class="menu-hint">The toggle shows archetypes on player tiles. The reveal button also opens full persona details.</p>
       <button class="menu-item" id="refreshBtn" type="button">REFRESH APP / CLEAR CACHE</button>
-      <p class="build-tag">BUILD v13</p>
+      <p class="build-tag">BUILD v14</p>
       <button class="menu-item" type="button" data-close="menuOverlay">RESUME</button>
     </div>
   </div>
@@ -243,6 +264,28 @@
     </div>
   </div>
 
+  <!-- HUD stats guide -->
+  <div class="overlay hidden" id="statsGuideOverlay">
+    <div class="sheet tall-sheet pixel-panel" role="dialog" aria-label="HUD stats guide">
+      <div class="sheet-head">
+        <span>HUD STATS GUIDE</span>
+        <button class="pixel-btn close-btn" type="button" data-close="statsGuideOverlay" aria-label="Close">X</button>
+      </div>
+      <div class="stats-guide">
+        <div class="stats-guide-row"><div class="stats-guide-name">VPIP <span>~20% 6-max</span></div><p>Voluntarily put money in the pot preflop. Measures how many hands a player chooses to play. Blinds do not count.</p></div>
+        <div class="stats-guide-row"><div class="stats-guide-name">PFR <span>~17% 6-max</span></div><p>Preflop raise percentage: how often a player raises before the flop.</p></div>
+        <div class="stats-guide-row"><div class="stats-guide-name">AF <span>~3.0 6-max</span></div><p>Postflop aggression factor: (bets + raises) ÷ calls. Higher means more betting and raising, lower means more calling.</p></div>
+        <div class="stats-guide-row"><div class="stats-guide-name">3BET <span>~7% 6-max</span></div><p>How often a player re-raises an opening raise before the flop.</p></div>
+        <div class="stats-guide-row"><div class="stats-guide-name">FOLD TO 3BET <span>~65% 6-max</span></div><p>How often a player folds when facing a 3-bet. High values mean they give up too easily; low values mean they continue wide.</p></div>
+        <div class="stats-guide-row"><div class="stats-guide-name">4BET RATIO <span>~2.5 6-max</span></div><p>4-bets as a percentage of hands played. It approximates how often a player re-raises a 3-bet and how strong that range is.</p></div>
+        <div class="stats-guide-row"><div class="stats-guide-name">ATS <span>~35% 6-max</span></div><p>Attempt to steal: how often a player raises from a late steal position when folded to them.</p></div>
+        <div class="stats-guide-row"><div class="stats-guide-name">FOLD TO STEAL <span>~70% 6-max</span></div><p>How often the blinds fold when facing a steal raise. High values mean you can attack their blinds more often.</p></div>
+      </div>
+      <p class="small-note">These HUD stats are shown only to you. They are not sent to the AI bots. Long-press any player tile during play for current stats.</p>
+      <button class="pixel-btn btn-call btn-wide" type="button" data-close="statsGuideOverlay">GOT IT</button>
+    </div>
+  </div>
+
   <!-- Long-press player stats -->
   <div class="overlay hidden" id="playerStatsOverlay">
     <div class="sheet pixel-panel player-stats-sheet" role="dialog" aria-label="Player stats">
@@ -277,7 +320,7 @@
     </div>
   </div>
 
-  <script src="audio.js?v=13"></script>
-  <script src="app.js?v=13"></script>
+  <script src="audio.js?v=14"></script>
+  <script src="app.js?v=14"></script>
 </body>
 </html>
