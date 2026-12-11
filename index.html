@@ -9,10 +9,10 @@
   <meta name="apple-mobile-web-app-title" content="Hold'em">
   <meta name="theme-color" content="#070b14">
   <title>Hold'em Trainer</title>
-  <link rel="manifest" href="manifest.webmanifest?v=9">
+  <link rel="manifest" href="manifest.webmanifest?v=10">
   <link rel="icon" href="icon.svg">
   <link rel="apple-touch-icon" href="icon-180.png">
-  <link rel="stylesheet" href="styles.css?v=9">
+  <link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
   <div id="app">
@@ -51,17 +51,6 @@
         <div class="side-bot" id="rightBot"></div>
       </div>
 
-      <section class="coach pixel-panel" id="coachPanel">
-        <div class="coach-top">
-          <span class="coach-badge">COACH</span>
-          <span class="coach-hand" id="coachHand">—</span>
-          <span class="coach-equity" id="coachEquity">—</span>
-        </div>
-        <div class="equity-track"><div class="equity-fill" id="equityFill"></div></div>
-        <div class="coach-advice" id="coachAdvice">Tap Menu → How to play.</div>
-        <div class="coach-math hidden" id="coachMath"></div>
-      </section>
-
       <section class="log-panel pixel-panel">
         <div class="log-head">TABLE LOG</div>
         <div class="log-list" id="logLine">Ready.</div>
@@ -85,7 +74,7 @@
     <div class="sheet center-sheet pixel-panel start-sheet" role="dialog" aria-label="Start game">
       <div class="start-kicker">TEXAS HOLD'EM</div>
       <h2>HOLD'EM TRAINER</h2>
-      <p>5 bots · 1,500 chips · coach on</p>
+      <p>5 bots · 1,500 chips</p>
       <button class="pixel-btn btn-call btn-wide" id="startBtn" type="button">PLAY FULL SCREEN</button>
       <button class="pixel-btn btn-wide" id="startBrowserBtn" type="button">PLAY IN BROWSER</button>
       <p class="small-note start-note">On iPhone, use Share → Add to Home Screen for a true full-screen app.</p>
@@ -125,10 +114,6 @@
       <a class="menu-item" id="offlineBtn" href="dist/holdem-trainer.html" download="holdem-trainer.html">DOWNLOAD OFFLINE COPY</a>
       <div class="menu-section-label">SETTINGS</div>
       <label class="menu-toggle">
-        <span>COACH MODE</span>
-        <input type="checkbox" id="coachToggle" checked>
-      </label>
-      <label class="menu-toggle">
         <span>SOUND</span>
         <input type="checkbox" id="soundToggle" checked>
       </label>
@@ -149,10 +134,9 @@
         <input id="preset2Input" type="number" inputmode="decimal" min="0.1" max="5" step="0.05" value="1">
       </label>
       <p class="menu-hint">Raise presets are pot fractions. Tap one again to add another.</p>
-      <p class="menu-hint">Coach off gives the space to the table log.</p>
       <button class="menu-item" id="personasBtn" type="button">REVEAL PLAYER PERSONAS</button>
       <button class="menu-item" id="refreshBtn" type="button">REFRESH APP / CLEAR CACHE</button>
-      <p class="build-tag">BUILD v9</p>
+      <p class="build-tag">BUILD v10</p>
       <button class="menu-item" type="button" data-close="menuOverlay">RESUME</button>
     </div>
   </div>
@@ -202,9 +186,6 @@
 
         <h3>TOURNAMENT</h3>
         <p>Blinds go up every 8 hands in this trainer. When your stack hits zero you can rebuy (twice). Bots get one rebuy each. Play until one player has all the chips.</p>
-
-        <h3>COACH</h3>
-        <p>The bar shows your estimated chance of winning against the live opponents. The advice compares your equity to the pot odds. This is a training aid, not a guarantee.</p>
 
         <h3>POT ODDS</h3>
         <p>Pot odds = call amount / (pot + call amount). Example: the pot is 30 and you must call 20. That is 20 / (30 + 20) = 40%. If your equity is higher than the pot odds, calling is profitable in the long run.</p>
@@ -257,10 +238,10 @@
     </div>
   </div>
 
-  <script src="poker.js?v=9"></script>
-  <script src="game.js?v=9"></script>
-  <script src="bots.js?v=9"></script>
-  <script src="audio.js?v=9"></script>
-  <script src="app.js?v=9"></script>
+  <script src="poker.js?v=10"></script>
+  <script src="game.js?v=10"></script>
+  <script src="bots.js?v=10"></script>
+  <script src="audio.js?v=10"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>

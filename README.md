@@ -7,7 +7,6 @@ A mobile-first, full-screen Texas Hold'em tournament trainer with:
 
 - **5 equity-based bot opponents** with randomized archetypes
 - **Tournament rules**: rising blinds, rebuys, one winner
-- **Coach mode**: your estimated equity, pot odds, and a plain-English recommendation
 - **Sound effects**: tiny synthesized tap, deal, and chip-bet sounds with a menu toggle
 - **Custom raise presets**: Settings lets you set two pot fractions; tap a preset repeatedly to stack it
 - **Play speed**: Fast, Normal, or Slow bot action speed in Settings
@@ -95,7 +94,6 @@ You can also AirDrop the file to your phone. The Home Screen install works best 
 - Blinds start at **10/20** and rise every **8 hands**.
 - You get **2 rebuys**; each bot gets **1**.
 - Play continues until one player has all the chips, or you bust and decline a rebuy.
-- The **coach** estimates your equity by simulating random opponent hands, then compares it to the pot odds.
 
 ## Controls
 
@@ -103,7 +101,7 @@ You can also AirDrop the file to your phone. The Home Screen install works best 
 - **CHECK / CALL** — match the current bet, or check if nothing is owed.
 - **RAISE / BET** — opens a slider with Min, two configurable pot-fraction presets, and All-in. Tap a preset again to add another (e.g. Pot twice = two pots; Min twice = two minimum raises).
 - **NEXT HAND** — continue after a hand ends.
-- **Menu** — hand rankings, rules, full screen, coach toggle, sound toggle, persona reveal, and restart.
+- **Menu** — hand rankings, rules, full screen, sound toggle, persona reveal, refresh, and restart.
 
 ## Bots: what kind of AI is this?
 

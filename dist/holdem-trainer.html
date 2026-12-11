@@ -609,170 +609,6 @@ button {
 }
 
 
-/* ── Coach ───────────────────────────────────────────────── */
-
-.coach {
-  flex: 0 0 auto;
-  padding: 2px 5px 3px;
-}
-
-.coach-top {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-}
-
-.coach-badge {
-  flex: 0 0 auto;
-  padding: 2px 4px;
-  background: var(--gold);
-  color: #111;
-  border: 2px solid #000;
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  line-height: 1;
-}
-
-.coach-hand {
-  min-width: 0;
-  font-family: var(--font-read);
-  font-size: 21px;
-  font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.coach-equity {
-  flex: 0 0 auto;
-  margin-left: auto;
-  font-family: var(--font-read);
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--gold);
-  font-variant-numeric: tabular-nums;
-}
-
-.equity-track {
-  height: 8px;
-  margin: 2px 0 1px;
-  padding: 1px;
-  background: var(--panel-2);
-  border: 2px solid #000;
-}
-
-.equity-fill {
-  width: 0;
-  height: 100%;
-  background: linear-gradient(90deg, var(--red), var(--gold) 52%, var(--green));
-  transition: width 0.25s ease;
-}
-
-.coach-advice {
-  font-family: var(--font-read);
-  font-size: 22px;
-  line-height: 1.15;
-  color: #e2e8f0;
-  min-height: 24px;
-}
-
-.coach-math {
-  margin-top: 0;
-  font-family: var(--font-read);
-  font-size: 18px;
-  line-height: 1.1;
-  color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.summary-sheet {
-  max-width: 520px;
-  text-align: left;
-}
-
-.summary-sheet h2,
-.summary-sheet > p {
-  text-align: center;
-}
-
-.summary-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 10px 0 6px;
-}
-
-.summary-row {
-  padding: 7px 9px;
-  background: var(--panel-3);
-  border: 2px solid var(--line);
-}
-
-.summary-row.is-winner {
-  border-color: var(--green);
-  box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.2);
-}
-
-.summary-top {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  min-width: 0;
-}
-
-.summary-place {
-  flex: 0 0 auto;
-  width: 30px;
-  font-family: var(--font-read);
-  font-size: 18px;
-  color: var(--gold);
-}
-
-.summary-name {
-  flex: 1 1 auto;
-  min-width: 0;
-  font-size: 19px;
-  font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.summary-persona {
-  flex: 0 0 auto;
-  font-family: var(--font-read);
-  font-size: 17px;
-  color: var(--gold);
-  white-space: nowrap;
-}
-
-.summary-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 10px;
-  margin-top: 4px;
-  font-family: var(--font-read);
-  font-size: 16px;
-  color: var(--muted);
-}
-
-.summary-stats b {
-  color: var(--text);
-  font-weight: 400;
-}
-
-.summary-stats b.positive {
-  color: var(--green);
-}
-
-.summary-stats b.negative {
-  color: var(--red);
-}
-
 /* ── Log / controls ──────────────────────────────────────── */
 
 .toast {
@@ -1254,9 +1090,6 @@ input[type="range"] {
   .bot-foot {
     font-size: 17px;
   }
-  .coach-advice {
-    font-size: 23px;
-  }
 }
 
 @media (max-height: 760px) {
@@ -1276,13 +1109,6 @@ input[type="range"] {
   .human-panel {
     padding-top: 2px;
     padding-bottom: 2px;
-  }
-  .coach {
-    padding-top: 2px;
-    padding-bottom: 2px;
-  }
-  .coach-advice {
-    font-size: 21px;
   }
   .controls .pixel-btn,
   .btn-next {
@@ -1332,15 +1158,6 @@ input[type="range"] {
   .board {
     --board-cw: clamp(42px, 14.2vw, 56px);
   }
-  .coach-top {
-    gap: 4px;
-  }
-  .coach-badge {
-    font-size: 12px;
-  }
-  .coach-advice {
-    font-size: 20px;
-  }
   .controls .pixel-btn,
   .btn-next {
     min-height: 46px;
@@ -1361,10 +1178,6 @@ input[type="range"] {
   }
   .bot-foot {
     font-size: 15px;
-  }
-  .coach-advice {
-    font-size: 19px;
-    min-height: 21px;
   }
 }
 
@@ -1391,9 +1204,6 @@ input[type="range"] {
   }
   .human-panel {
     grid-column: 2;
-  }
-  .coach {
-    grid-column: 1 / -1;
   }
   .log-panel {
     display: none;
@@ -1439,17 +1249,6 @@ input[type="range"] {
         <div class="side-bot" id="rightBot"></div>
       </div>
 
-      <section class="coach pixel-panel" id="coachPanel">
-        <div class="coach-top">
-          <span class="coach-badge">COACH</span>
-          <span class="coach-hand" id="coachHand">—</span>
-          <span class="coach-equity" id="coachEquity">—</span>
-        </div>
-        <div class="equity-track"><div class="equity-fill" id="equityFill"></div></div>
-        <div class="coach-advice" id="coachAdvice">Tap Menu → How to play.</div>
-        <div class="coach-math hidden" id="coachMath"></div>
-      </section>
-
       <section class="log-panel pixel-panel">
         <div class="log-head">TABLE LOG</div>
         <div class="log-list" id="logLine">Ready.</div>
@@ -1473,7 +1272,7 @@ input[type="range"] {
     <div class="sheet center-sheet pixel-panel start-sheet" role="dialog" aria-label="Start game">
       <div class="start-kicker">TEXAS HOLD'EM</div>
       <h2>HOLD'EM TRAINER</h2>
-      <p>5 bots · 1,500 chips · coach on</p>
+      <p>5 bots · 1,500 chips</p>
       <button class="pixel-btn btn-call btn-wide" id="startBtn" type="button">PLAY FULL SCREEN</button>
       <button class="pixel-btn btn-wide" id="startBrowserBtn" type="button">PLAY IN BROWSER</button>
       <p class="small-note start-note">On iPhone, use Share → Add to Home Screen for a true full-screen app.</p>
@@ -1513,10 +1312,6 @@ input[type="range"] {
       <a class="menu-item" id="offlineBtn" href="dist/holdem-trainer.html" download="holdem-trainer.html">DOWNLOAD OFFLINE COPY</a>
       <div class="menu-section-label">SETTINGS</div>
       <label class="menu-toggle">
-        <span>COACH MODE</span>
-        <input type="checkbox" id="coachToggle" checked>
-      </label>
-      <label class="menu-toggle">
         <span>SOUND</span>
         <input type="checkbox" id="soundToggle" checked>
       </label>
@@ -1537,10 +1332,9 @@ input[type="range"] {
         <input id="preset2Input" type="number" inputmode="decimal" min="0.1" max="5" step="0.05" value="1">
       </label>
       <p class="menu-hint">Raise presets are pot fractions. Tap one again to add another.</p>
-      <p class="menu-hint">Coach off gives the space to the table log.</p>
       <button class="menu-item" id="personasBtn" type="button">REVEAL PLAYER PERSONAS</button>
       <button class="menu-item" id="refreshBtn" type="button">REFRESH APP / CLEAR CACHE</button>
-      <p class="build-tag">BUILD v9</p>
+      <p class="build-tag">BUILD v10</p>
       <button class="menu-item" type="button" data-close="menuOverlay">RESUME</button>
     </div>
   </div>
@@ -1590,9 +1384,6 @@ input[type="range"] {
 
         <h3>TOURNAMENT</h3>
         <p>Blinds go up every 8 hands in this trainer. When your stack hits zero you can rebuy (twice). Bots get one rebuy each. Play until one player has all the chips.</p>
-
-        <h3>COACH</h3>
-        <p>The bar shows your estimated chance of winning against the live opponents. The advice compares your equity to the pot odds. This is a training aid, not a guarantee.</p>
 
         <h3>POT ODDS</h3>
         <p>Pot odds = call amount / (pot + call amount). Example: the pot is 30 and you must call 20. That is 20 / (30 + 20) = 40%. If your equity is higher than the pot odds, calling is profitable in the long run.</p>
@@ -3056,7 +2847,6 @@ input[type="range"] {
 
   const state = {
     game: null,
-    coachEnabled: true,
     soundEnabled: true,
     soundHand: -1,
     soundBoardCount: 0,
@@ -3065,8 +2855,6 @@ input[type="range"] {
     paused: false,
     started: false,
     gameOverShown: false,
-    lastCoachKey: '',
-    coachCache: null,
     raiseLegal: null,
     raiseValue: 0,
     presetAccum: 0,
@@ -3345,149 +3133,6 @@ input[type="range"] {
       bet + '</div>';
   }
 
-  function renderCoach() {
-    const game = state.game;
-    const human = game.getHuman();
-    const panel = $('#coachPanel');
-    panel.classList.toggle('hidden', !state.coachEnabled);
-    if (!state.coachEnabled || !human) return;
-
-    const handEl = $('#coachHand');
-    const eqEl = $('#coachEquity');
-    const adviceEl = $('#coachAdvice');
-    const fillEl = $('#equityFill');
-    const mathEl = $('#coachMath');
-    const setMath = function (text) {
-      if (!mathEl) return;
-      mathEl.classList.toggle('hidden', !text);
-      mathEl.textContent = text || '';
-    };
-
-    if (!state.started) {
-      handEl.textContent = 'READY';
-      eqEl.textContent = '—';
-      adviceEl.textContent = 'Tap Play to start.';
-      fillEl.style.width = '0%';
-      setMath(null);
-      return;
-    }
-
-    if (game.awaitingRebuy) {
-      handEl.textContent = '—';
-      eqEl.textContent = '—';
-      adviceEl.textContent = 'Rebuy or end the tournament.';
-      fillEl.style.width = '0%';
-      setMath(null);
-      return;
-    }
-
-    if (game.tournamentOver) {
-      handEl.textContent = game.winner ? game.winner.name + ' wins' : 'Tournament over';
-      eqEl.textContent = '—';
-      adviceEl.textContent = 'Tap New tournament to play again.';
-      fillEl.style.width = '0%';
-      setMath(null);
-      return;
-    }
-
-    if (game.handOver) {
-      const winner = game.winners[0];
-      handEl.textContent = winner ? (winner.isHuman ? 'You win' : winner.name + ' wins') : 'Hand complete';
-      eqEl.textContent = '—';
-      adviceEl.textContent = 'Tap Next hand to continue.';
-      fillEl.style.width = '0%';
-      setMath(null);
-      return;
-    }
-
-    if (human.folded) {
-      handEl.textContent = 'Folded';
-      eqEl.textContent = '—';
-      adviceEl.textContent = 'You folded. Watch the rest of the hand.';
-      fillEl.style.width = '0%';
-      setMath(null);
-      return;
-    }
-
-    if (!game.isHumanTurn()) {
-      const cur = game.getCurrentPlayer();
-      handEl.textContent = human.hole.length ? Poker.describeHole(human.hole) : '—';
-      eqEl.textContent = '';
-      adviceEl.textContent = cur ? 'Waiting for ' + cur.name + '…' : 'Waiting…';
-      fillEl.style.width = '0%';
-      setMath(null);
-      return;
-    }
-
-    const legal = game.getLegalActions(human.id);
-    if (!legal) return;
-
-    const key = [
-      game.handNumber,
-      game.phase,
-      game.actingIndex,
-      game.pot,
-      game.currentBet,
-      human.chips,
-      human.hole.map(function (c) { return c.r + ':' + c.s; }).join(','),
-      game.community.map(function (c) { return c.r + ':' + c.s; }).join(',')
-    ].join('|');
-
-    if (key !== state.lastCoachKey) {
-      const opponents = game.players.filter(function (q) {
-        return q.id !== human.id && !q.folded && !q.eliminated;
-      }).length;
-      const equity = Poker.estimateEquity(human.hole, game.community, opponents, 260);
-      const potOdds = legal.toCall > 0 ? legal.toCall / (game.pot + legal.toCall) : 0;
-      const made = game.community.length >= 3
-        ? Poker.bestHand(human.hole.concat(game.community))
-        : null;
-
-      state.coachCache = {
-        equity: equity,
-        potOdds: potOdds,
-        hand: made ? made.name : Poker.describeHole(human.hole),
-        advice: buildAdvice(game, human, legal, equity, potOdds)
-      };
-      state.lastCoachKey = key;
-    }
-
-    const cache = state.coachCache;
-    if (!cache) return;
-    handEl.textContent = cache.hand;
-    eqEl.textContent = pct(cache.equity) + ' equity';
-    adviceEl.textContent = cache.advice;
-    fillEl.style.width = Math.max(0, Math.min(100, cache.equity * 100)) + '%';
-    if (legal.toCall > 0) {
-      setMath('POT ODDS: ' + fmt(legal.toCall) + ' / (' + fmt(game.pot) + ' + ' + fmt(legal.toCall) + ') = ' + pct(cache.potOdds));
-    } else {
-      setMath('POT ODDS: NO CALL NEEDED');
-    }
-  }
-
-  function buildAdvice(game, human, legal, equity, potOdds) {
-    const bb = game.getBigBlind();
-    const short = human.chips <= bb * 10;
-    let advice;
-
-    if (legal.toCall === 0) {
-      if (equity > 0.66) advice = 'Strong — bet for value.';
-      else if (equity > 0.5) advice = 'Decent — check or bet small.';
-      else advice = 'Weak — check and take a free card.';
-    } else if (equity >= potOdds + 0.08) {
-      advice = equity > 0.66
-        ? 'Raise or call — you are ahead.'
-        : 'Call — ' + pct(equity) + ' equity vs ' + pct(potOdds) + ' pot odds.';
-    } else if (equity >= potOdds) {
-      advice = 'Close — ' + pct(equity) + ' equity vs ' + pct(potOdds) + ' pot odds.';
-    } else {
-      advice = 'Fold — ' + pct(equity) + ' equity, need ' + pct(potOdds) + '.';
-    }
-
-    if (short && legal.toCall > 0) advice = 'Short stack: shove or fold. ' + advice;
-    return advice;
-  }
-
   function personaLabel(profile) {
     if (!profile) return 'Unknown';
     if (profile.label) return profile.label;
@@ -3588,7 +3233,6 @@ input[type="range"] {
     renderBoard();
     renderOpponents();
     renderHuman();
-    renderCoach();
     renderControls();
     maybePlayDeal(state.game);
     const logPanel = $('.log-panel');
@@ -3889,8 +3533,6 @@ input[type="range"] {
     state.started = !showStart;
     state.paused = true;
     state.gameOverShown = false;
-    state.lastCoachKey = '';
-    state.coachCache = null;
     state.raiseLegal = null;
     state.soundHand = -1;
     state.soundBoardCount = 0;
@@ -3965,8 +3607,6 @@ input[type="range"] {
       const game = state.game;
       if (!game) return;
       game.nextHand();
-      state.lastCoachKey = '';
-      state.coachCache = null;
       render();
     });
 
@@ -4088,23 +3728,11 @@ input[type="range"] {
     $('#speedSelect').addEventListener('change', function (e) { applyPlaySpeed(e.target.value); });
     $('#speedSelect').addEventListener('input', function (e) { applyPlaySpeed(e.target.value); });
 
-    $('#coachToggle').addEventListener('change', function (e) {
-      state.coachEnabled = e.target.checked;
-      try { localStorage.setItem('holdemCoach', state.coachEnabled ? '1' : '0'); } catch (err) { void err; }
-      if (state.coachEnabled) {
-        state.lastCoachKey = '';
-        state.coachCache = null;
-      }
-      render();
-    });
-
     $('#rebuyBtn').addEventListener('click', function () {
       const game = state.game;
       if (!game) return;
       hideOverlay('rebuyOverlay');
       game.confirmRebuy();
-      state.lastCoachKey = '';
-      state.coachCache = null;
       render();
     });
 
@@ -4131,11 +3759,6 @@ input[type="range"] {
     buildRankings();
     bind();
     try {
-      const saved = localStorage.getItem('holdemCoach');
-      if (saved === '0') {
-        state.coachEnabled = false;
-        $('#coachToggle').checked = false;
-      }
       const savedSound = localStorage.getItem('holdemSound');
       if (savedSound === '0') {
         state.soundEnabled = false;

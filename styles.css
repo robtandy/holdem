@@ -598,170 +598,6 @@ button {
 }
 
 
-/* ── Coach ───────────────────────────────────────────────── */
-
-.coach {
-  flex: 0 0 auto;
-  padding: 2px 5px 3px;
-}
-
-.coach-top {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-}
-
-.coach-badge {
-  flex: 0 0 auto;
-  padding: 2px 4px;
-  background: var(--gold);
-  color: #111;
-  border: 2px solid #000;
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  line-height: 1;
-}
-
-.coach-hand {
-  min-width: 0;
-  font-family: var(--font-read);
-  font-size: 21px;
-  font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.coach-equity {
-  flex: 0 0 auto;
-  margin-left: auto;
-  font-family: var(--font-read);
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--gold);
-  font-variant-numeric: tabular-nums;
-}
-
-.equity-track {
-  height: 8px;
-  margin: 2px 0 1px;
-  padding: 1px;
-  background: var(--panel-2);
-  border: 2px solid #000;
-}
-
-.equity-fill {
-  width: 0;
-  height: 100%;
-  background: linear-gradient(90deg, var(--red), var(--gold) 52%, var(--green));
-  transition: width 0.25s ease;
-}
-
-.coach-advice {
-  font-family: var(--font-read);
-  font-size: 22px;
-  line-height: 1.15;
-  color: #e2e8f0;
-  min-height: 24px;
-}
-
-.coach-math {
-  margin-top: 0;
-  font-family: var(--font-read);
-  font-size: 18px;
-  line-height: 1.1;
-  color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.summary-sheet {
-  max-width: 520px;
-  text-align: left;
-}
-
-.summary-sheet h2,
-.summary-sheet > p {
-  text-align: center;
-}
-
-.summary-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 10px 0 6px;
-}
-
-.summary-row {
-  padding: 7px 9px;
-  background: var(--panel-3);
-  border: 2px solid var(--line);
-}
-
-.summary-row.is-winner {
-  border-color: var(--green);
-  box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.2);
-}
-
-.summary-top {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  min-width: 0;
-}
-
-.summary-place {
-  flex: 0 0 auto;
-  width: 30px;
-  font-family: var(--font-read);
-  font-size: 18px;
-  color: var(--gold);
-}
-
-.summary-name {
-  flex: 1 1 auto;
-  min-width: 0;
-  font-size: 19px;
-  font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.summary-persona {
-  flex: 0 0 auto;
-  font-family: var(--font-read);
-  font-size: 17px;
-  color: var(--gold);
-  white-space: nowrap;
-}
-
-.summary-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 10px;
-  margin-top: 4px;
-  font-family: var(--font-read);
-  font-size: 16px;
-  color: var(--muted);
-}
-
-.summary-stats b {
-  color: var(--text);
-  font-weight: 400;
-}
-
-.summary-stats b.positive {
-  color: var(--green);
-}
-
-.summary-stats b.negative {
-  color: var(--red);
-}
-
 /* ── Log / controls ──────────────────────────────────────── */
 
 .toast {
@@ -1243,9 +1079,6 @@ input[type="range"] {
   .bot-foot {
     font-size: 17px;
   }
-  .coach-advice {
-    font-size: 23px;
-  }
 }
 
 @media (max-height: 760px) {
@@ -1265,13 +1098,6 @@ input[type="range"] {
   .human-panel {
     padding-top: 2px;
     padding-bottom: 2px;
-  }
-  .coach {
-    padding-top: 2px;
-    padding-bottom: 2px;
-  }
-  .coach-advice {
-    font-size: 21px;
   }
   .controls .pixel-btn,
   .btn-next {
@@ -1321,15 +1147,6 @@ input[type="range"] {
   .board {
     --board-cw: clamp(42px, 14.2vw, 56px);
   }
-  .coach-top {
-    gap: 4px;
-  }
-  .coach-badge {
-    font-size: 12px;
-  }
-  .coach-advice {
-    font-size: 20px;
-  }
   .controls .pixel-btn,
   .btn-next {
     min-height: 46px;
@@ -1350,10 +1167,6 @@ input[type="range"] {
   }
   .bot-foot {
     font-size: 15px;
-  }
-  .coach-advice {
-    font-size: 19px;
-    min-height: 21px;
   }
 }
 
@@ -1380,9 +1193,6 @@ input[type="range"] {
   }
   .human-panel {
     grid-column: 2;
-  }
-  .coach {
-    grid-column: 1 / -1;
   }
   .log-panel {
     display: none;

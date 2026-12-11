@@ -9,7 +9,6 @@
 
   const state = {
     game: null,
-    coachEnabled: true,
     soundEnabled: true,
     soundHand: -1,
     soundBoardCount: 0,
@@ -18,8 +17,6 @@
     paused: false,
     started: false,
     gameOverShown: false,
-    lastCoachKey: '',
-    coachCache: null,
     raiseLegal: null,
     raiseValue: 0,
     presetAccum: 0,
@@ -298,149 +295,6 @@
       bet + '</div>';
   }
 
-  function renderCoach() {
-    const game = state.game;
-    const human = game.getHuman();
-    const panel = $('#coachPanel');
-    panel.classList.toggle('hidden', !state.coachEnabled);
-    if (!state.coachEnabled || !human) return;
-
-    const handEl = $('#coachHand');
-    const eqEl = $('#coachEquity');
-    const adviceEl = $('#coachAdvice');
-    const fillEl = $('#equityFill');
-    const mathEl = $('#coachMath');
-    const setMath = function (text) {
-      if (!mathEl) return;
-      mathEl.classList.toggle('hidden', !text);
-      mathEl.textContent = text || '';
-    };
-
-    if (!state.started) {
-      handEl.textContent = 'READY';
-      eqEl.textContent = '—';
-      adviceEl.textContent = 'Tap Play to start.';
-      fillEl.style.width = '0%';
-      setMath(null);
-      return;
-    }
-
-    if (game.awaitingRebuy) {
-      handEl.textContent = '—';
-      eqEl.textContent = '—';
-      adviceEl.textContent = 'Rebuy or end the tournament.';
-      fillEl.style.width = '0%';
-      setMath(null);
-      return;
-    }
-
-    if (game.tournamentOver) {
-      handEl.textContent = game.winner ? game.winner.name + ' wins' : 'Tournament over';
-      eqEl.textContent = '—';
-      adviceEl.textContent = 'Tap New tournament to play again.';
-      fillEl.style.width = '0%';
-      setMath(null);
-      return;
-    }
-
-    if (game.handOver) {
-      const winner = game.winners[0];
-      handEl.textContent = winner ? (winner.isHuman ? 'You win' : winner.name + ' wins') : 'Hand complete';
-      eqEl.textContent = '—';
-      adviceEl.textContent = 'Tap Next hand to continue.';
-      fillEl.style.width = '0%';
-      setMath(null);
-      return;
-    }
-
-    if (human.folded) {
-      handEl.textContent = 'Folded';
-      eqEl.textContent = '—';
-      adviceEl.textContent = 'You folded. Watch the rest of the hand.';
-      fillEl.style.width = '0%';
-      setMath(null);
-      return;
-    }
-
-    if (!game.isHumanTurn()) {
-      const cur = game.getCurrentPlayer();
-      handEl.textContent = human.hole.length ? Poker.describeHole(human.hole) : '—';
-      eqEl.textContent = '';
-      adviceEl.textContent = cur ? 'Waiting for ' + cur.name + '…' : 'Waiting…';
-      fillEl.style.width = '0%';
-      setMath(null);
-      return;
-    }
-
-    const legal = game.getLegalActions(human.id);
-    if (!legal) return;
-
-    const key = [
-      game.handNumber,
-      game.phase,
-      game.actingIndex,
-      game.pot,
-      game.currentBet,
-      human.chips,
-      human.hole.map(function (c) { return c.r + ':' + c.s; }).join(','),
-      game.community.map(function (c) { return c.r + ':' + c.s; }).join(',')
-    ].join('|');
-
-    if (key !== state.lastCoachKey) {
-      const opponents = game.players.filter(function (q) {
-        return q.id !== human.id && !q.folded && !q.eliminated;
-      }).length;
-      const equity = Poker.estimateEquity(human.hole, game.community, opponents, 260);
-      const potOdds = legal.toCall > 0 ? legal.toCall / (game.pot + legal.toCall) : 0;
-      const made = game.community.length >= 3
-        ? Poker.bestHand(human.hole.concat(game.community))
-        : null;
-
-      state.coachCache = {
-        equity: equity,
-        potOdds: potOdds,
-        hand: made ? made.name : Poker.describeHole(human.hole),
-        advice: buildAdvice(game, human, legal, equity, potOdds)
-      };
-      state.lastCoachKey = key;
-    }
-
-    const cache = state.coachCache;
-    if (!cache) return;
-    handEl.textContent = cache.hand;
-    eqEl.textContent = pct(cache.equity) + ' equity';
-    adviceEl.textContent = cache.advice;
-    fillEl.style.width = Math.max(0, Math.min(100, cache.equity * 100)) + '%';
-    if (legal.toCall > 0) {
-      setMath('POT ODDS: ' + fmt(legal.toCall) + ' / (' + fmt(game.pot) + ' + ' + fmt(legal.toCall) + ') = ' + pct(cache.potOdds));
-    } else {
-      setMath('POT ODDS: NO CALL NEEDED');
-    }
-  }
-
-  function buildAdvice(game, human, legal, equity, potOdds) {
-    const bb = game.getBigBlind();
-    const short = human.chips <= bb * 10;
-    let advice;
-
-    if (legal.toCall === 0) {
-      if (equity > 0.66) advice = 'Strong — bet for value.';
-      else if (equity > 0.5) advice = 'Decent — check or bet small.';
-      else advice = 'Weak — check and take a free card.';
-    } else if (equity >= potOdds + 0.08) {
-      advice = equity > 0.66
-        ? 'Raise or call — you are ahead.'
-        : 'Call — ' + pct(equity) + ' equity vs ' + pct(potOdds) + ' pot odds.';
-    } else if (equity >= potOdds) {
-      advice = 'Close — ' + pct(equity) + ' equity vs ' + pct(potOdds) + ' pot odds.';
-    } else {
-      advice = 'Fold — ' + pct(equity) + ' equity, need ' + pct(potOdds) + '.';
-    }
-
-    if (short && legal.toCall > 0) advice = 'Short stack: shove or fold. ' + advice;
-    return advice;
-  }
-
   function personaLabel(profile) {
     if (!profile) return 'Unknown';
     if (profile.label) return profile.label;
@@ -541,7 +395,6 @@
     renderBoard();
     renderOpponents();
     renderHuman();
-    renderCoach();
     renderControls();
     maybePlayDeal(state.game);
     const logPanel = $('.log-panel');
@@ -842,8 +695,6 @@
     state.started = !showStart;
     state.paused = true;
     state.gameOverShown = false;
-    state.lastCoachKey = '';
-    state.coachCache = null;
     state.raiseLegal = null;
     state.soundHand = -1;
     state.soundBoardCount = 0;
@@ -918,8 +769,6 @@
       const game = state.game;
       if (!game) return;
       game.nextHand();
-      state.lastCoachKey = '';
-      state.coachCache = null;
       render();
     });
 
@@ -1041,23 +890,11 @@
     $('#speedSelect').addEventListener('change', function (e) { applyPlaySpeed(e.target.value); });
     $('#speedSelect').addEventListener('input', function (e) { applyPlaySpeed(e.target.value); });
 
-    $('#coachToggle').addEventListener('change', function (e) {
-      state.coachEnabled = e.target.checked;
-      try { localStorage.setItem('holdemCoach', state.coachEnabled ? '1' : '0'); } catch (err) { void err; }
-      if (state.coachEnabled) {
-        state.lastCoachKey = '';
-        state.coachCache = null;
-      }
-      render();
-    });
-
     $('#rebuyBtn').addEventListener('click', function () {
       const game = state.game;
       if (!game) return;
       hideOverlay('rebuyOverlay');
       game.confirmRebuy();
-      state.lastCoachKey = '';
-      state.coachCache = null;
       render();
     });
 
@@ -1084,11 +921,6 @@
     buildRankings();
     bind();
     try {
-      const saved = localStorage.getItem('holdemCoach');
-      if (saved === '0') {
-        state.coachEnabled = false;
-        $('#coachToggle').checked = false;
-      }
       const savedSound = localStorage.getItem('holdemSound');
       if (savedSound === '0') {
         state.soundEnabled = false;
