@@ -14,6 +14,7 @@ const PORT = Number(process.env.PORT || 3000);
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY || '';
 const BOT_NAMES = ['Tina', 'Larry', 'Alex', 'Mia', 'Sam'];
 const VALID_MODELS = new Set(AI.MODELS.map(function (m) { return m.id; }));
+const BUILD = 'v19';
 
 const app = express();
 const publicDir = path.join(__dirname, 'public');
@@ -72,7 +73,78 @@ class GameSession {
   sendState() {
     if (!this.engine) return;
     this.captureHand();
+    this.send({ type: 'snapshot', snapshot: this.snapshot() });
     this.send({ type: 'state', state: this.serialize() });
+  }
+
+  snapshot() {
+    const g = this.engine;
+    if (!g) return null;
+    const engine = {};
+    Object.keys(g).forEach(function (key) {
+      if (key === 'players' || key === 'winner' || key === 'winners' || key === 'config') return;
+      engine[key] = g[key];
+    });
+    engine.players = JSON.parse(JSON.stringify(g.players));
+    engine.winnerId = g.winner ? g.winner.id : null;
+    engine.winners = g.winners.map(function (p) { return p.id; });
+    return {
+      version: 1,
+      build: BUILD,
+      config: g.config,
+      engine: engine,
+      settings: this.settings,
+      currentGameHands: this.currentGameHands.slice(-30),
+      capturedHand: this.capturedHand,
+      recorded: this.recorded
+    };
+  }
+
+  ensureAiModels() {
+    if (!this.engine) return;
+    const pool = AI.MODELS.filter(function (m) { return m.id !== 'normal' && m.id !== 'random'; }).map(function (m) { return m.id; });
+    for (let i = 0; i < this.engine.players.length; i++) {
+      const p = this.engine.players[i];
+      if (p.isHuman || p.aiModel) continue;
+      if (this.settings.aiModel === 'random') p.aiModel = pool[Math.floor(Math.random() * pool.length)];
+      else p.aiModel = this.settings.aiModel;
+    }
+  }
+
+  resume(snapshot) {
+    try {
+      const snap = JSON.parse(JSON.stringify(snapshot));
+      if (!snap || snap.version !== 1 || !snap.config || !snap.engine || !Array.isArray(snap.engine.players)) {
+        throw new Error('Invalid or incompatible saved tournament');
+      }
+      if (snap.build !== BUILD) {
+        throw new Error('Saved tournament is from build ' + (snap.build || 'unknown') + '; current build is ' + BUILD + '. Start a new tournament.');
+      }
+      this.runId++;
+      this.settings = normalizeSettings(snap.settings);
+      this.engine = new HoldemGame(snap.config);
+      Object.keys(snap.engine).forEach((key) => {
+        if (key === 'winnerId' || key === 'winners' || key === 'players') return;
+        this.engine[key] = snap.engine[key];
+      });
+      this.engine.players = snap.engine.players;
+      this.engine.winner = snap.engine.winnerId != null ? this.engine.players[snap.engine.winnerId] : null;
+      this.engine.winners = (snap.engine.winners || []).map((id) => this.engine.players[id]).filter(Boolean);
+      this.currentGameHands = snap.currentGameHands || [];
+      this.capturedHand = snap.capturedHand != null ? snap.capturedHand : -1;
+      this.recorded = !!snap.recorded;
+      this.paused = false;
+      this.busy = false;
+      this.stopped = false;
+      this.lastError = null;
+      this.ensureAiModels();
+      this.advance();
+    } catch (err) {
+      this.send({
+        type: 'error',
+        error: { message: 'Could not resume saved tournament: ' + err.message }
+      });
+    }
   }
 
   captureHand() {
@@ -177,6 +249,7 @@ class GameSession {
             : { label: p.profile ? p.profile.label : 'Balanced', description: AI.profileDescription(p.profile) },
           stats: p.stats,
           hud: game.getHudStats(p),
+          aiModel: p.aiModel || null,
           buyIns: p.buyIns,
           rebuys: p.rebuys
         };
@@ -336,6 +409,11 @@ class GameSession {
     try { msg = JSON.parse(raw); } catch (err) { return; }
     if (!msg || typeof msg.type !== 'string') return;
 
+    if (msg.type === 'resume' && msg.snapshot) {
+      this.resume(msg.snapshot);
+      return;
+    }
+
     if (msg.type === 'start') {
       this.start(msg.settings);
       return;
@@ -354,8 +432,9 @@ class GameSession {
     }
 
     if (msg.type === 'settings') {
+      const previousModel = this.settings.aiModel;
       this.settings = normalizeSettings(msg.settings || this.settings);
-      if (this.engine) {
+      if (this.engine && previousModel !== this.settings.aiModel) {
         this.assignAiModels();
         this.sendState();
       }
@@ -405,6 +484,7 @@ wss.on('connection', function (ws) {
   const session = new GameSession(ws, nextSessionId++);
   ws.send(JSON.stringify({
     type: 'hello',
+    build: BUILD,
     models: AI.MODELS,
     settings: session.settings,
     hasKey: !!OPENROUTER_API_KEY

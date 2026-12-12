@@ -20,6 +20,11 @@
     server: null,
     started: false,
     inLobby: true,
+    resumeSnapshot: null,
+    resumeSent: false,
+    serverBuild: null,
+    reconnectTimer: null,
+    reconnectDelay: 1000,
     pendingAction: false,
     soundEnabled: true,
     showArchetypes: false,
@@ -262,12 +267,13 @@
 
   function renderControls() {
     const s = state.server;
-    const isTurn = !!s.isHumanTurn && !state.pendingAction;
+    const isTurn = state.connected && !!s.isHumanTurn && !state.pendingAction;
     const legal = isTurn ? s.legalActions : null;
     const showNext = s.handOver && !s.tournamentOver && !s.awaitingRebuy;
 
     $('#actionRow').classList.toggle('hidden', s.handOver || s.awaitingRebuy || s.tournamentOver);
     $('#nextBtn').classList.toggle('hidden', !showNext);
+    $('#nextBtn').disabled = !state.connected;
 
     const foldBtn = $('#foldBtn');
     const callBtn = $('#callBtn');
@@ -410,12 +416,38 @@
   }
 
   function send(obj) {
-    if (!state.ws || state.ws.readyState !== 1) {
-      showError('Not connected to the game server. Reload to reconnect.');
+    if (!state.ws || state.ws.readyState !== 1 || !state.connected) {
+      toast('Reconnecting to the game server…');
       return false;
     }
     state.ws.send(JSON.stringify(obj));
     return true;
+  }
+
+  function clearResume() {
+    state.resumeSnapshot = null;
+    state.resumeSent = false;
+    try { localStorage.removeItem('holdemResume'); } catch (err) { void err; }
+  }
+
+  function storeResume(snapshot) {
+    if (!snapshot) return;
+    state.resumeSnapshot = snapshot;
+    try { localStorage.setItem('holdemResume', JSON.stringify(snapshot)); } catch (err) { void err; }
+  }
+
+  function maybeResume() {
+    if (!state.connected || state.inLobby || !state.resumeSnapshot || state.resumeSent) return;
+    if (state.serverBuild && state.resumeSnapshot.build !== state.serverBuild) {
+      const saved = state.resumeSnapshot.build || 'unknown';
+      clearResume();
+      showError('Saved game is from build ' + saved + '; current build is ' + state.serverBuild + '. Start a new tournament.');
+      return;
+    }
+    state.resumeSent = true;
+    $('#startStatus').textContent = 'RESUMING ' + (state.resumeSnapshot.build || 'SAVED GAME') + '…';
+    $('#startStatus').className = 'start-status connected';
+    send({ type: 'resume', snapshot: state.resumeSnapshot });
   }
 
   function collectSettings() {
@@ -444,6 +476,7 @@
   }
 
   function showLobby() {
+    clearResume();
     state.inLobby = true;
     state.started = false;
     state.server = null;
@@ -465,6 +498,7 @@
       showError('Not connected to the game server yet.');
       return;
     }
+    clearResume();
     state.inLobby = false;
     state.gameOverShown = false;
     state.lastHand = null;
@@ -480,6 +514,10 @@
 
   function sendHumanAction(action, amount) {
     if (state.pendingAction) return;
+    if (!state.connected) {
+      toast('Reconnecting to the game server…');
+      return;
+    }
     if (!state.server || !state.server.isHumanTurn) return;
     if (action === 'raise' || action === 'bet') hideOverlay('raiseOverlay');
     state.pendingAction = true;
@@ -632,25 +670,40 @@
   }
 
   function connect() {
+    if (state.ws && (state.ws.readyState === 0 || state.ws.readyState === 1)) return;
+    clearTimeout(state.reconnectTimer);
+
     const fileMode = location.protocol === 'file:';
     const proto = (fileMode || location.protocol === 'https:') ? 'wss:' : 'ws:';
     const host = fileMode ? 'please-hold.fly.dev' : location.host;
     const ws = new WebSocket(proto + '//' + host + '/ws');
     state.ws = ws;
+
     ws.onopen = function () {
       state.connected = true;
-      $('#startStatus').textContent = 'CONNECTED';
+      state.reconnectDelay = 1000;
+      $('#connectionBanner').classList.add('hidden');
+      $('#startStatus').textContent = state.inLobby ? 'CONNECTED — CHOOSE OPPONENTS' : 'CONNECTED';
       $('#startStatus').className = 'start-status connected';
+      // The hello message carries the server build; resume after that.
     };
+
     ws.onmessage = function (ev) {
       let msg;
       try { msg = JSON.parse(ev.data); } catch (err) { return; }
+
       if (msg.type === 'hello') {
+        state.serverBuild = msg.build || null;
+        if (msg.build && $('#buildTag')) $('#buildTag').textContent = 'BUILD ' + msg.build;
         if (msg.models) populateModels(msg.models);
-        $('#startStatus').textContent = state.inLobby ? 'CONNECTED — CHOOSE OPPONENTS' : 'CONNECTED';
-        $('#startStatus').className = 'start-status connected';
+        maybeResume();
+        if (!state.resumeSnapshot) {
+          $('#startStatus').textContent = state.inLobby ? 'CONNECTED — CHOOSE OPPONENTS' : 'CONNECTED';
+          $('#startStatus').className = 'start-status connected';
+        }
         return;
       }
+
       if (msg.type === 'state') {
         if (state.inLobby) return;
         state.server = msg.state;
@@ -660,23 +713,41 @@
         render();
         return;
       }
-      if (msg.type === 'settings') {
+
+      if (msg.type === 'snapshot') {
+        if (state.inLobby) return;
+        storeResume(msg.snapshot);
         return;
       }
+
+      if (msg.type === 'settings') return;
+
       if (msg.type === 'error') {
-        showError(msg.error && msg.error.message ? msg.error.message : 'The game server reported an error.');
+        const text = msg.error && msg.error.message ? msg.error.message : 'The game server reported an error.';
+        if (/Saved tournament is from build|Could not resume saved tournament/i.test(text)) {
+          clearResume();
+        }
+        showError(text);
       }
     };
+
     ws.onclose = function () {
+      if (state.ws !== ws) return;
+      state.ws = null;
       state.connected = false;
+      state.resumeSent = false;
+      $('#connectionBanner').classList.remove('hidden');
+      $('#connectionBanner').textContent = 'CONNECTION LOST — RECONNECTING…';
       $('#startStatus').textContent = 'CONNECTING…';
       $('#startStatus').className = 'start-status error';
-      if (state.started) showError('Connection to the game server was lost. Reload to reconnect.');
+      if (state.server) renderControls();
+      clearTimeout(state.reconnectTimer);
+      state.reconnectTimer = setTimeout(connect, state.reconnectDelay);
+      state.reconnectDelay = Math.min(state.reconnectDelay * 1.7, 10000);
     };
+
     ws.onerror = function () {
-      state.connected = false;
-      $('#startStatus').textContent = 'CONNECTION ERROR';
-      $('#startStatus').className = 'start-status error';
+      // onclose handles the retry.
     };
   }
 
@@ -907,6 +978,18 @@
       const showArch = localStorage.getItem('holdemShowArchetypes');
       if (showArch === '1') state.showArchetypes = true;
       $('#showArchetypesToggle').checked = state.showArchetypes;
+      const rawResume = localStorage.getItem('holdemResume');
+      if (rawResume) {
+        const saved = JSON.parse(rawResume);
+        if (saved && saved.engine && saved.version === 1) {
+          state.resumeSnapshot = saved;
+          state.inLobby = false;
+          $('#startStatus').textContent = 'RESUMING ' + (saved.build || 'SAVED GAME') + '…';
+          $('#startStatus').className = 'start-status connected';
+        } else {
+          localStorage.removeItem('holdemResume');
+        }
+      }
     } catch (err) { void err; }
     $('#preset1Input').value = String(state.raisePresets[0]);
     $('#preset2Input').value = String(state.raisePresets[1]);
@@ -917,7 +1000,7 @@
     updateFullscreenLabel();
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js?v=18', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('sw.js?v=19', { updateViaCache: 'none' })
           .then(function (reg) { reg.update().catch(function () {}); })
           .catch(function () {});
       });

@@ -179,6 +179,22 @@ button {
   padding: 0;
 }
 
+.connection-banner {
+  position: fixed;
+  top: calc(8px + var(--safe-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 260;
+  padding: 6px 12px;
+  border: 2px solid #000;
+  background: #7f1d1d;
+  color: #fff;
+  box-shadow: 4px 4px 0 #000;
+  font-family: var(--font-read);
+  font-size: 21px;
+  white-space: nowrap;
+}
+
 /* ── Game area ───────────────────────────────────────────── */
 
 .game {

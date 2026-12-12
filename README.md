@@ -109,6 +109,15 @@ The model chooses one of:
 
 All amounts are clamped to the legal minimum/maximum for that turn.
 
+## Reconnect and resume
+
+- The client automatically reconnects to the WebSocket with backoff.
+- Every state is accompanied by a full server snapshot, stored in browser localStorage.
+- If the server restarts, the client sends that snapshot back and the server rehydrates the tournament.
+- Snapshots carry a **build stamp**. A snapshot from an older build is rejected with a clear message rather than silently resuming incompatible state.
+- AI prompts and decision calls remain server-side; the client only stores the game data needed to resume.
+- Each WebSocket connection gets its own isolated `GameSession`, so many clients can play concurrently. The practical limit for AI games is OpenRouter rate limits and the single Node process, not shared tournament state.
+
 ## Game history persistence
 
 Completed tournaments are stored in `/data/history.json` on a 1 GB Fly volume. The server includes those histories in later AI prompts so bots can profile opponents. Normal mode does not use the history.
