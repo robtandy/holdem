@@ -3,6 +3,8 @@
 
 const path = require('path');
 const http = require('http');
+const crypto = require('crypto');
+const zlib = require('zlib');
 const express = require('express');
 const { WebSocketServer } = require('ws');
 const HoldemGame = require('./game.js');
@@ -14,7 +16,15 @@ const PORT = Number(process.env.PORT || 3000);
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY || '';
 const BOT_NAMES = ['Tina', 'Larry', 'Alex', 'Mia', 'Sam'];
 const VALID_MODELS = new Set(AI.MODELS.map(function (m) { return m.id; }));
-const BUILD = 'v19';
+const BUILD = 'v20';
+
+function loadStateKey(raw) {
+  if (!raw) return crypto.randomBytes(32);
+  const buf = Buffer.from(raw, 'base64');
+  return buf.length === 32 ? buf : crypto.createHash('sha256').update(raw).digest();
+}
+const STATE_KEY = loadStateKey(process.env.STATE_ENCRYPTION_KEY || '');
+const STATE_KEY_PERSISTENT = !!process.env.STATE_ENCRYPTION_KEY;
 
 const app = express();
 const publicDir = path.join(__dirname, 'public');
@@ -73,7 +83,7 @@ class GameSession {
   sendState() {
     if (!this.engine) return;
     this.captureHand();
-    this.send({ type: 'snapshot', snapshot: this.snapshot() });
+    this.send({ type: 'snapshot', snapshot: this.encryptedSnapshot() });
     this.send({ type: 'state', state: this.serialize() });
   }
 
@@ -100,6 +110,36 @@ class GameSession {
     };
   }
 
+  encryptedSnapshot() {
+    const plain = this.snapshot();
+    if (!plain) return null;
+    const compressed = zlib.gzipSync(Buffer.from(JSON.stringify(plain), 'utf8'));
+    const iv = crypto.randomBytes(12);
+    const cipher = crypto.createCipheriv('aes-256-gcm', STATE_KEY, iv);
+    const data = Buffer.concat([cipher.update(compressed), cipher.final()]);
+    return {
+      version: plain.version,
+      build: plain.build,
+      alg: 'aes-256-gcm+gzip',
+      iv: iv.toString('base64'),
+      tag: cipher.getAuthTag().toString('base64'),
+      data: data.toString('base64')
+    };
+  }
+
+  decryptSnapshot(envelope) {
+    if (!envelope || envelope.alg !== 'aes-256-gcm+gzip' || !envelope.iv || !envelope.tag || !envelope.data) {
+      throw new Error('Saved tournament is not an encrypted snapshot');
+    }
+    if (envelope.build !== BUILD) {
+      throw new Error('Saved tournament is from build ' + (envelope.build || 'unknown') + '; current build is ' + BUILD + '. Start a new tournament.');
+    }
+    const decipher = crypto.createDecipheriv('aes-256-gcm', STATE_KEY, Buffer.from(envelope.iv, 'base64'));
+    decipher.setAuthTag(Buffer.from(envelope.tag, 'base64'));
+    const compressed = Buffer.concat([decipher.update(Buffer.from(envelope.data, 'base64')), decipher.final()]);
+    return JSON.parse(zlib.gunzipSync(compressed).toString('utf8'));
+  }
+
   ensureAiModels() {
     if (!this.engine) return;
     const pool = AI.MODELS.filter(function (m) { return m.id !== 'normal' && m.id !== 'random'; }).map(function (m) { return m.id; });
@@ -113,7 +153,7 @@ class GameSession {
 
   resume(snapshot) {
     try {
-      const snap = JSON.parse(JSON.stringify(snapshot));
+      const snap = this.decryptSnapshot(snapshot);
       if (!snap || snap.version !== 1 || !snap.config || !snap.engine || !Array.isArray(snap.engine.players)) {
         throw new Error('Invalid or incompatible saved tournament');
       }
@@ -442,6 +482,11 @@ class GameSession {
       return;
     }
 
+    if (msg.type === 'getState') {
+      if (this.engine) this.sendState();
+      return;
+    }
+
     if (msg.type === 'retry') {
       this.paused = false;
       this.lastError = null;
@@ -497,4 +542,5 @@ wss.on('connection', function (ws) {
 server.listen(PORT, function () {
   console.log('Hold\'em server listening on :' + PORT);
   console.log('Completed game history: ' + history.file);
+  console.log('Resume snapshot encryption key: ' + (STATE_KEY_PERSISTENT ? 'persistent' : 'EPHEMERAL (set STATE_ENCRYPTION_KEY)'));
 });

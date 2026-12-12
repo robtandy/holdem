@@ -450,6 +450,10 @@
     send({ type: 'resume', snapshot: state.resumeSnapshot });
   }
 
+  function requestFreshSnapshot() {
+    if (state.connected && state.started && !state.inLobby) send({ type: 'getState' });
+  }
+
   function collectSettings() {
     return {
       aiModel: state.aiModel,
@@ -981,7 +985,7 @@
       const rawResume = localStorage.getItem('holdemResume');
       if (rawResume) {
         const saved = JSON.parse(rawResume);
-        if (saved && saved.engine && saved.version === 1) {
+        if (saved && saved.alg === 'aes-256-gcm+gzip' && saved.version === 1) {
           state.resumeSnapshot = saved;
           state.inLobby = false;
           $('#startStatus').textContent = 'RESUMING ' + (saved.build || 'SAVED GAME') + '…';
@@ -998,9 +1002,14 @@
     populateModels(state.models);
     Sound.setEnabled(state.soundEnabled);
     updateFullscreenLabel();
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') requestFreshSnapshot();
+    });
+    window.addEventListener('blur', requestFreshSnapshot);
+    window.addEventListener('pagehide', requestFreshSnapshot);
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js?v=19', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('sw.js?v=20', { updateViaCache: 'none' })
           .then(function (reg) { reg.update().catch(function () {}); })
           .catch(function () {});
       });

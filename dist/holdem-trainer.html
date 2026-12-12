@@ -1778,7 +1778,7 @@ select,
       <button class="menu-item" id="personasBtn" type="button">REVEAL ARCHETYPES / PERSONAS</button>
       <p class="menu-hint">The toggle shows archetypes on player tiles. The reveal button also opens full persona details.</p>
       <button class="menu-item" id="refreshBtn" type="button">REFRESH APP / CLEAR CACHE</button>
-      <p class="build-tag" id="buildTag">BUILD v19</p>
+      <p class="build-tag" id="buildTag">BUILD v20</p>
       <button class="menu-item" type="button" data-close="menuOverlay">RESUME</button>
     </div>
   </div>
@@ -2499,6 +2499,10 @@ select,
     send({ type: 'resume', snapshot: state.resumeSnapshot });
   }
 
+  function requestFreshSnapshot() {
+    if (state.connected && state.started && !state.inLobby) send({ type: 'getState' });
+  }
+
   function collectSettings() {
     return {
       aiModel: state.aiModel,
@@ -3030,7 +3034,7 @@ select,
       const rawResume = localStorage.getItem('holdemResume');
       if (rawResume) {
         const saved = JSON.parse(rawResume);
-        if (saved && saved.engine && saved.version === 1) {
+        if (saved && saved.alg === 'aes-256-gcm+gzip' && saved.version === 1) {
           state.resumeSnapshot = saved;
           state.inLobby = false;
           $('#startStatus').textContent = 'RESUMING ' + (saved.build || 'SAVED GAME') + '…';
@@ -3047,9 +3051,14 @@ select,
     populateModels(state.models);
     Sound.setEnabled(state.soundEnabled);
     updateFullscreenLabel();
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') requestFreshSnapshot();
+    });
+    window.addEventListener('blur', requestFreshSnapshot);
+    window.addEventListener('pagehide', requestFreshSnapshot);
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js?v=19', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('sw.js?v=20', { updateViaCache: 'none' })
           .then(function (reg) { reg.update().catch(function () {}); })
           .catch(function () {});
       });

@@ -58,12 +58,16 @@ Use **Share → Add to Home Screen** on iPhone, or **Install app** on Android, f
 ```bash
 cd ~/github/holdem
 npm install
-OPENROUTER_API_KEY="$(python3 -c "import json;print(json.load(open('$HOME/.pi/agent/auth.json'))['openrouter']['key'])")" npm start
+STATE_ENCRYPTION_KEY="$(openssl rand -base64 32)" \
+OPENROUTER_API_KEY="$(python3 -c "import json;print(json.load(open('$HOME/.pi/agent/auth.json'))['openrouter']['key'])")" \
+npm start
 ```
 
 Open `http://localhost:3000/`.
 
 > `OPENROUTER_API_KEY` is only needed for AI models. Normal mode works without it.
+>
+> Set `STATE_ENCRYPTION_KEY` to a stable base64 32-byte value if you want saved games to resume after a server restart. Without it, the server uses an ephemeral key and old snapshots cannot be decrypted.
 
 ## OpenRouter AI opponents
 
@@ -113,9 +117,12 @@ All amounts are clamped to the legal minimum/maximum for that turn.
 
 - The client automatically reconnects to the WebSocket with backoff.
 - Every state is accompanied by a full server snapshot, stored in browser localStorage.
-- If the server restarts, the client sends that snapshot back and the server rehydrates the tournament.
+- Snapshots are compressed and encrypted server-side with **AES-256-GCM**. The browser only stores ciphertext; the key never leaves the server.
+- The encryption key is supplied as the `STATE_ENCRYPTION_KEY` Fly secret. Keep it stable: if it is lost or rotated, existing saved tournaments cannot be resumed.
+- If the server restarts, the client sends the encrypted snapshot back and the server decrypts and rehydrates the tournament.
 - Snapshots carry a **build stamp**. A snapshot from an older build is rejected with a clear message rather than silently resuming incompatible state.
-- AI prompts and decision calls remain server-side; the client only stores the game data needed to resume.
+- On tab hide, window blur, or `pagehide`, the client requests one fresh snapshot and persists it immediately. The last snapshot is already saved after every turn, so closing the browser does not depend on the final request completing.
+- AI prompts and decision calls remain server-side; the client only stores encrypted game data needed to resume.
 - Each WebSocket connection gets its own isolated `GameSession`, so many clients can play concurrently. The practical limit for AI games is OpenRouter rate limits and the single Node process, not shared tournament state.
 
 ## Game history persistence
